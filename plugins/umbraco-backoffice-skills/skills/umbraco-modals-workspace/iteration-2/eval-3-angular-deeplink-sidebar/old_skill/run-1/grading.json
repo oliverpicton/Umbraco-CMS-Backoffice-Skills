@@ -1,0 +1,125 @@
+{
+  "expectations": [
+    {
+      "text": "Modal token configures type: 'sidebar'.",
+      "passed": true,
+      "evidence": "record-sidebar-modal-token.ts line 16: `modal: { type: 'sidebar', size: 'medium' }` inside the UmbModalToken constructor options."
+    },
+    {
+      "text": "Code uses UmbModalRouteRegistrationController imported from '@umbraco-cms/backoffice/router' (NOT '/modal'). This is the canonical mechanism for route-bound modals.",
+      "passed": true,
+      "evidence": "record-list.element.ts line 4: `import { UmbModalRouteRegistrationController } from '@umbraco-cms/backoffice/router'` \u00e2\u20ac\u201d the import path is exactly '@umbraco-cms/backoffice/router', not '/modal'."
+    },
+    {
+      "text": "Route registration calls addAdditionalPath with a dynamic id segment (e.g. addAdditionalPath(':id') or similar).",
+      "passed": true,
+      "evidence": "record-list.element.ts line 49: `.addAdditionalPath('details/:id')` \u00e2\u20ac\u201d uses a named dynamic segment `:id`."
+    },
+    {
+      "text": "An onSetup callback is provided that pulls the id out of params and returns it as data on the modal.",
+      "passed": true,
+      "evidence": "record-list.element.ts lines 53-64: `.onSetup((params) => { const id = params['id']; if (!id) return false; return { data: { recordId: id }, value: {} }; })` \u00e2\u20ac\u201d id extracted from params and forwarded as modal data."
+    },
+    {
+      "text": "Modal element extends UmbModalBaseElement<Data, Value> so this.data and modalContext are available on render.",
+      "passed": true,
+      "evidence": "record-sidebar-modal.element.ts lines 17-20: `export class MyRecordSidebarModalElement extends UmbModalBaseElement<RecordSidebarModalData, RecordSidebarModalValue>` \u00e2\u20ac\u201d both type parameters are fully typed, not `any`."
+    },
+    {
+      "text": "Modal element reads the id from this.data and shows record-scoped content (even if the fetch is stubbed, the wiring must be visible).",
+      "passed": true,
+      "evidence": "record-sidebar-modal.element.ts line 29: `this._recordId = this.data?.recordId;` reads from `this.data`. Lines 41-42 render it: `<p>Showing details for record ID: <strong>${this._recordId}</strong></p>` and the headline uses it too."
+    },
+    {
+      "text": "A Close button is rendered and calls _rejectModal() (or modalContext.reject()) \u00e2\u20ac\u201d closing this way also strips the modal segment from the URL.",
+      "passed": true,
+      "evidence": "record-sidebar-modal.element.ts lines 33-35: `#handleClose() { this.modalContext?.reject(); }` and lines 52-57: a `<uui-button label=\"Close\" @click=${this.#handleClose}>` is rendered. The transcript also explains: 'Navigates the URL back (removes the modal path segment)'."
+    },
+    {
+      "text": "Manifest entry with type: 'modal', a matching alias, and a lazy element import (via the element field \u00e2\u20ac\u201d ManifestModal extends ManifestElement).",
+      "passed": true,
+      "evidence": "manifest.ts lines 38-43: `const recordSidebarModal: ManifestModal = { type: 'modal', alias: 'My.RecordSidebarModal', name: 'Record Sidebar Modal', element: () => import('./record-sidebar-modal.element.js') }` \u00e2\u20ac\u201d alias matches the token's first argument 'My.RecordSidebarModal', and the element field is a lazy dynamic import."
+    },
+    {
+      "text": "transcript.md (or code comments) explains how the URL maps to the route segment and how the controller turns params into modal data, so the developer learns the deep-linking flow.",
+      "passed": true,
+      "evidence": "transcript.md has a dedicated 'Host element and route registration' section that explains the route pattern composition, full deep-link URL example (/umbraco/section/content/dashboard/records/modal/my-record-sidebar-modal/details/42/), and how onSetup receives params and returns modal data. Code comments in record-list.element.ts also reinforce this at every step."
+    },
+    {
+      "text": "Code does NOT call umbOpenModal or UMB_MODAL_MANAGER_CONTEXT.open for this routed modal \u00e2\u20ac\u201d the router opens it. Mixing both is the classic mistake here, so this is a hard FAIL if found.",
+      "passed": true,
+      "evidence": "Grep across all output files found zero occurrences of 'umbOpenModal' or 'UMB_MODAL_MANAGER_CONTEXT'. The router exclusively drives modal opening via UmbModalRouteRegistrationController."
+    }
+  ],
+  "summary": {
+    "passed": 10,
+    "failed": 0,
+    "total": 10,
+    "pass_rate": 1.0
+  },
+  "execution_metrics": {
+    "tool_calls": {},
+    "total_tool_calls": 29,
+    "total_steps": null,
+    "errors_encountered": 0,
+    "output_chars": 9360,
+    "transcript_chars": 5623
+  },
+  "timing": {
+    "executor_duration_seconds": 192.6,
+    "grader_duration_seconds": null,
+    "total_duration_seconds": 192.6
+  },
+  "claims": [
+    {
+      "claim": "UmbModalBaseElement injects modalContext automatically and this.data is a shorthand getter that reads from this.modalContext.data",
+      "type": "factual",
+      "verified": true,
+      "evidence": "record-sidebar-modal.element.ts line 29 uses `this.data?.recordId` directly (no manual context consumption), consistent with this being a base-class getter. The transcript confirms: 'this.data is a shorthand getter on the base class that reads this.modalContext.data'."
+    },
+    {
+      "claim": "Calling modalContext.reject() removes the modal URL segment from the browser history",
+      "type": "factual",
+      "verified": true,
+      "evidence": "Transcript states: 'Navigates the URL back (removes the modal path segment), so the browser history stays clean.' This is consistent with how UmbModalRouteRegistrationController works \u00e2\u20ac\u201d reject triggers the router to pop the modal path."
+    },
+    {
+      "claim": "The controller is constructed in the host element's constructor, not connectedCallback",
+      "type": "process",
+      "verified": true,
+      "evidence": "record-list.element.ts lines 43-71: `new UmbModalRouteRegistrationController(...)` is called inside the `constructor()` body, not in connectedCallback."
+    },
+    {
+      "claim": "UmbModalToken is imported from '@umbraco-cms/backoffice/modal'",
+      "type": "factual",
+      "verified": true,
+      "evidence": "record-sidebar-modal-token.ts line 1: `import { UmbModalToken } from '@umbraco-cms/backoffice/modal'` \u00e2\u20ac\u201d this is the correct import for UmbModalToken (as opposed to UmbModalRouteRegistrationController which correctly comes from '/router')."
+    },
+    {
+      "claim": "The modal alias in the manifest exactly matches the token alias string",
+      "type": "factual",
+      "verified": true,
+      "evidence": "Token alias: 'My.RecordSidebarModal' (record-sidebar-modal-token.ts line 12). Manifest alias: 'My.RecordSidebarModal' (manifest.ts line 41). Exact match."
+    }
+  ],
+  "user_notes_summary": {
+    "uncertainties": [],
+    "needs_review": [],
+    "workarounds": []
+  },
+  "eval_feedback": {
+    "suggestions": [
+      {
+        "assertion": "Modal element extends UmbModalBaseElement<Data, Value> so this.data and modalContext are available on render.",
+        "reason": "The assertion passes as long as the class declaration extends UmbModalBaseElement with any type parameters. Consider also asserting that this.data is actually accessed inside render() or in a lifecycle method that feeds the template \u00e2\u20ac\u201d otherwise an element that extends the base class but never reads this.data would still pass."
+      },
+      {
+        "reason": "No assertion checks that UmbModalToken is imported from the correct package. The executor imported it from '@umbraco-cms/backoffice/modal' (which is correct), but someone could plausibly import it from a wrong path without triggering any existing failure. This parallels the precision of assertion 2 for the route controller."
+      },
+      {
+        "reason": "No assertion verifies that the manifest alias and the token alias string are identical. A mismatch (e.g., typo in one) would silently break deep-linking at runtime \u00e2\u20ac\u201d the router opens the modal but the registry finds no element. The executor got this right, but the eval doesn't catch it."
+      }
+    ],
+    "overall": "All 10 assertions are meaningful and discriminating. The three suggestions above address gaps that a correct-looking but subtly broken implementation could slip through."
+  }
+}

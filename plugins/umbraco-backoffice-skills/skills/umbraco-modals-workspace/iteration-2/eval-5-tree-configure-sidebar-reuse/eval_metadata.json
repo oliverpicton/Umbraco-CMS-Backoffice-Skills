@@ -1,0 +1,18 @@
+{
+  "eval_id": 5,
+  "eval_name": "tree-configure-sidebar-reuse",
+  "persona": "advanced cross-cutting",
+  "prompt": "I have a tree of customers. I want to add a 'Configure' entity action on each tree item that opens a sidebar with the configuration for that customer. Important: if the user clicks a different customer in the tree without closing the sidebar, the sidebar should reload with the new customer's data — not open a second sidebar on top. Show me how to wire the entity action and the sidebar so this works.",
+  "assertions": [
+    { "text": "Modal token configures type: 'sidebar'." },
+    { "text": "Reuse-not-stack is addressed via one of the standard mechanisms, visible in actual code: (a) UmbModalRouteRegistrationController so the URL drives a single modal whose params change, (b) a fixed modal: { key: 'shared-key' } passed on every open() call so the manager replaces in-place, or (c) explicit reject of the previous modal context before opening the new one." },
+    { "text": "If the chosen mechanism is the shared key pattern: the key is stored as a module-level constant (or similar shared reference), not duplicated as inline string literals — to prevent typos that silently bring back the stacking bug." },
+    { "text": "An entity action class is provided (extends UmbEntityActionBase or similar) with an execute() method." },
+    { "text": "Entity action manifest is registered with type: 'entityAction', a matching alias, and forEntityTypes (or equivalent condition) constraining it to the customer entity type." },
+    { "text": "Modal element extends UmbModalBaseElement so this.data is available, and the customer id (or unique key) is part of data or read from route params." },
+    { "text": "Modal element renders content scoped to the active customer (customer id/key reflected in the rendered output, even if the customer fetch is stubbed)." },
+    { "text": "If using runtime open: the entity action does NOT await the open() promise — awaiting blocks the action until the modal closes, which prevents tree navigation while the sidebar is open. Fire-and-forget (or .catch on the floating promise) is required." },
+    { "text": "transcript.md explains why the chosen approach prevents stacking — the developer learns the underlying mechanism, not just receives code." },
+    { "text": "Manifest entries are present for both the modal (type: 'modal') and the entity action (type: 'entityAction'), with matching aliases and lazy element imports." }
+  ]
+}

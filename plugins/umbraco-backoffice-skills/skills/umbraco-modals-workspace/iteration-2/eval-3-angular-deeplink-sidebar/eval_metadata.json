@@ -1,0 +1,18 @@
+{
+  "eval_id": 3,
+  "eval_name": "angular-deeplink-sidebar",
+  "persona": "angularjs converter",
+  "prompt": "We've got an internal tool where you can paste a URL into a chat channel and it deep-links someone straight to a sidebar with a particular record open. In old Umbraco we did this with $routeProvider and a sidebar directive. I want to replicate that in the new backoffice — a sidebar modal that's bound to a route segment so /umbraco/section/whatever/details/42 opens the sidebar already showing record 42. The sidebar has a Close button. Show me how to register it and how it picks up the id from the URL.",
+  "assertions": [
+    { "text": "Modal token configures type: 'sidebar'." },
+    { "text": "Code uses UmbModalRouteRegistrationController imported from '@umbraco-cms/backoffice/router' (NOT '/modal'). This is the canonical mechanism for route-bound modals." },
+    { "text": "Route registration calls addAdditionalPath with a dynamic id segment (e.g. addAdditionalPath(':id') or similar)." },
+    { "text": "An onSetup callback is provided that pulls the id out of params and returns it as data on the modal." },
+    { "text": "Modal element extends UmbModalBaseElement<Data, Value> so this.data and modalContext are available on render." },
+    { "text": "Modal element reads the id from this.data and shows record-scoped content (even if the fetch is stubbed, the wiring must be visible)." },
+    { "text": "A Close button is rendered and calls _rejectModal() (or modalContext.reject()) — closing this way also strips the modal segment from the URL." },
+    { "text": "Manifest entry with type: 'modal', a matching alias, and a lazy element import (via the element field — ManifestModal extends ManifestElement)." },
+    { "text": "transcript.md (or code comments) explains how the URL maps to the route segment and how the controller turns params into modal data, so the developer learns the deep-linking flow." },
+    { "text": "Code does NOT call umbOpenModal or UMB_MODAL_MANAGER_CONTEXT.open for this routed modal — the router opens it. Mixing both is the classic mistake here, so this is a hard FAIL if found." }
+  ]
+}

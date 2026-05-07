@@ -1,0 +1,18 @@
+{
+  "eval_id": 2,
+  "eval_name": "angular-edit-settings",
+  "persona": "angularjs converter",
+  "prompt": "In old Umbraco we used $modal.open from angular-ui and it gave you back a promise — you'd .then() on it to get the user's input. I'm porting a dashboard where the user clicks 'Edit Settings' and gets a modal with a few form fields (a name, a description, a toggle for 'enabled'), they hit Save, and the dashboard updates with whatever they entered. What's the equivalent in the new backoffice — is it UmbModal something? Don't worry about persisting it, just the modal piece and how I get the form values back into the dashboard so I can use them.",
+  "assertions": [
+    { "text": "Modal token declares both a Data interface (for prefill) and a Value interface (for the result) covering name, description, enabled with sensible types." },
+    { "text": "Modal element either extends UmbModalBaseElement<Data, Value> (preferred) or implements UmbModalExtensionElement<Data, Value>." },
+    { "text": "Modal element renders three form inputs: a text input for name, a text input or textarea for description, and a toggle/checkbox for enabled." },
+    { "text": "Inputs are pre-populated from the data passed in by the caller (modalContext.data or this.data) — editing existing values works, not just blank create." },
+    { "text": "Save path calls updateValue (or sets value) followed by submit/_submitModal with the new values." },
+    { "text": "Cancel path calls reject/_rejectModal — does not silently close." },
+    { "text": "Manifest entry is present with type: 'modal', a matching alias, and a lazy element import." },
+    { "text": "Caller code opens the modal idiomatically — using umbOpenModal(host, TOKEN, { data }) OR consuming UMB_MODAL_MANAGER_CONTEXT and calling .open(...). Either is acceptable." },
+    { "text": "Caller awaits the modal result via promise/await semantics (not callbacks) and assigns the returned value back to its own state." },
+    { "text": "Transcript.md or inline comments map the AngularJS $modal.open().then(...) mental model onto the Umbraco await/Promise pattern, so the developer recognises the correspondence." }
+  ]
+}

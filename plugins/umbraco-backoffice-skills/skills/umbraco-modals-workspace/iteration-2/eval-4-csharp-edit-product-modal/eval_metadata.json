@@ -1,0 +1,17 @@
+{
+  "eval_id": 4,
+  "eval_name": "csharp-edit-product-modal",
+  "persona": "csharp backend",
+  "prompt": "I have a Web API endpoint at /umbraco/management/api/v1/products/{id} that returns { id: string, name: string, price: number, sku: string }. I want an Edit Product modal with form fields for name/price/sku, a Save and Cancel button. On Save I'll PUT the values back to my API (I'll handle the PUT myself in the caller). I just need the modal piece — the dialog itself, the token, and how to wire it from a custom property action so I can call it with a productId and get the edited values back. I'm coming from MVC so go easy on the JS-only stuff please.",
+  "assertions": [
+    { "text": "Modal token declares Data and Value interfaces. Data covers what the caller hands in (at minimum the product fields the modal will display); Value covers the editable fields (name, price, sku)." },
+    { "text": "Modal element renders inside <umb-body-layout> with a meaningful headline (e.g. derived from product name) and uses the actions slot or a footer for Save/Cancel." },
+    { "text": "Three labelled inputs are rendered: name (text), price (numeric — type='number' on uui-input or equivalent), sku (text). Price MUST be a numeric input, not a plain text field." },
+    { "text": "Save path calls updateValue/_submitModal with the edited values; Cancel path calls _rejectModal." },
+    { "text": "A separate property action file is included (extends UmbPropertyActionBase or UmbEntityActionBase as appropriate) with an execute() method." },
+    { "text": "Property action opens the modal via umbOpenModal (preferred) or UMB_MODAL_MANAGER_CONTEXT, passes the relevant data, and awaits the submitted value." },
+    { "text": "The PUT to /umbraco/management/api/v1/products/{id} is performed in the property action (or similar caller), NOT inside the modal element. The user explicitly said 'I'll handle the PUT myself in the caller'." },
+    { "text": "Manifest entries are present for both the modal (type: 'modal') and the property/entity action. Both manifests have correct types, aliases, and lazy element imports." },
+    { "text": "transcript.md explains the data flow in MVC-friendly terms (e.g. token as DTO contract, modal as a partial-view returning a result, await as the post-back) OR the code is annotated enough that an MVC developer can map it onto their mental model." }
+  ]
+}

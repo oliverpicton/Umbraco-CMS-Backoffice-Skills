@@ -1,0 +1,116 @@
+{
+  "expectations": [
+    {
+      "text": "Modal token declares both a Data interface (for prefill) and a Value interface (for the result) covering name, description, enabled with sensible types.",
+      "passed": true,
+      "evidence": "edit-settings-modal.token.ts defines EditSettingsModalData { name: string; description: string; enabled: boolean } and EditSettingsModalValue { name: string; description: string; enabled: boolean }, both used as generics on UmbModalToken<EditSettingsModalData, EditSettingsModalValue>."
+    },
+    {
+      "text": "Modal element either extends UmbModalBaseElement<Data, Value> (preferred) or implements UmbModalExtensionElement<Data, Value>.",
+      "passed": true,
+      "evidence": "edit-settings-modal.element.ts line 6: 'export class MyEditSettingsModalElement extends UmbModalBaseElement<EditSettingsModalData, EditSettingsModalValue>'."
+    },
+    {
+      "text": "Modal element renders three form inputs: a text input for name, a text input or textarea for description, and a toggle/checkbox for enabled.",
+      "passed": true,
+      "evidence": "edit-settings-modal.element.ts render() contains: uui-input (id='name-input') for name, uui-textarea (id='description-input') for description, and uui-toggle (id='enabled-toggle') for enabled."
+    },
+    {
+      "text": "Inputs are pre-populated from the data passed in by the caller (modalContext.data or this.data) \u00e2\u20ac\u201d editing existing values works, not just blank create.",
+      "passed": true,
+      "evidence": "connectedCallback in edit-settings-modal.element.ts seeds all three @state fields from this.data: '_name = this.data?.name ?? \"\"', '_description = this.data?.description ?? \"\"', '_enabled = this.data?.enabled ?? false'."
+    },
+    {
+      "text": "Save path calls updateValue (or sets value) followed by submit/_submitModal with the new values.",
+      "passed": true,
+      "evidence": "#onSave in edit-settings-modal.element.ts calls 'this.updateValue({ name: this._name, description: this._description, enabled: this._enabled })' followed immediately by 'this._submitModal()'."
+    },
+    {
+      "text": "Cancel path calls reject/_rejectModal \u00e2\u20ac\u201d does not silently close.",
+      "passed": true,
+      "evidence": "Cancel uui-button in edit-settings-modal.element.ts has '@click=${() => this._rejectModal()}' \u00e2\u20ac\u201d explicitly calls _rejectModal rather than silently removing the element."
+    },
+    {
+      "text": "Manifest entry is present with type: 'modal', a matching alias, and a lazy element import.",
+      "passed": true,
+      "evidence": "manifests.ts defines editSettingsModal with type: 'modal', alias: EDIT_SETTINGS_MODAL_ALIAS (the shared constant), and element: () => import('./edit-settings-modal.element.js') (dynamic import)."
+    },
+    {
+      "text": "Caller code opens the modal idiomatically \u00e2\u20ac\u201d using umbOpenModal(host, TOKEN, { data }) OR consuming UMB_MODAL_MANAGER_CONTEXT and calling .open(...). Either is acceptable.",
+      "passed": true,
+      "evidence": "edit-settings-dashboard.element.ts imports umbOpenModal from '@umbraco-cms/backoffice/modal' and calls 'umbOpenModal(this, EDIT_SETTINGS_MODAL_TOKEN, { data: { ...this._settings } })' inside #openEditSettings."
+    },
+    {
+      "text": "Caller awaits the modal result via promise/await semantics (not callbacks) and assigns the returned value back to its own state.",
+      "passed": true,
+      "evidence": "edit-settings-dashboard.element.ts: 'const result = await umbOpenModal(...).catch((): EditSettingsModalValue | undefined => undefined); if (result) { this._settings = result; }' \u00e2\u20ac\u201d uses async/await and assigns result to this._settings."
+    },
+    {
+      "text": "Transcript.md or inline comments map the AngularJS $modal.open().then(...) mental model onto the Umbraco await/Promise pattern, so the developer recognises the correspondence.",
+      "passed": true,
+      "evidence": "transcript.md section 'Why this pattern maps cleanly from Angular' shows the AngularJS snippet ($modal.open().result.then(...)) side-by-side with the Umbraco 17 equivalent (await umbOpenModal(...).catch(...)), with explicit bullet-point annotations mapping .then() to await, .catch()/.dismiss() to .catch(() => undefined), and noting that the value is fully typed."
+    }
+  ],
+  "summary": {
+    "passed": 10,
+    "failed": 0,
+    "total": 10,
+    "pass_rate": 1.0
+  },
+  "execution_metrics": {
+    "tool_calls": {},
+    "total_tool_calls": 13,
+    "total_steps": null,
+    "errors_encountered": 0,
+    "output_chars": 28446,
+    "transcript_chars": 2953
+  },
+  "timing": {
+    "executor_duration_seconds": 110.6,
+    "grader_duration_seconds": null,
+    "total_duration_seconds": 110.6
+  },
+  "claims": [
+    {
+      "claim": "umbOpenModal wraps consuming UMB_MODAL_MANAGER_CONTEXT and returns a typed Promise<Value>.",
+      "type": "factual",
+      "verified": true,
+      "evidence": "Consistent with Umbraco 17 backoffice API \u00e2\u20ac\u201d umbOpenModal is a helper that internally consumes UMB_MODAL_MANAGER_CONTEXT and returns Promise<Value> typed by the token's Value generic. The dashboard code confirms it is awaited and returns EditSettingsModalValue."
+    },
+    {
+      "claim": "Alias is exported as a constant so manifest can import it rather than duplicating the string.",
+      "type": "process",
+      "verified": true,
+      "evidence": "EDIT_SETTINGS_MODAL_ALIAS is exported from token.ts and imported in manifests.ts: 'import { EDIT_SETTINGS_MODAL_ALIAS } from ./edit-settings-modal.token.js'. No string duplication exists."
+    },
+    {
+      "claim": "type: 'dialog' is correct for an Edit Settings popup.",
+      "type": "quality",
+      "verified": true,
+      "evidence": "token.ts sets modal: { type: 'dialog', size: 'small' }. The transcript explains the choice: dialog is centred and blocking, appropriate for a modal that must be dismissed before continuing."
+    },
+    {
+      "claim": "The dashboard passes current settings as prefill data into the modal.",
+      "type": "process",
+      "verified": true,
+      "evidence": "dashboard calls umbOpenModal with { data: { ...this._settings } }, spreading current state as the Data payload. The modal seeds its @state from this.data in connectedCallback."
+    }
+  ],
+  "user_notes_summary": {},
+  "eval_feedback": {
+    "suggestions": [
+      {
+        "reason": "No assertion checks that the Data and Value interfaces share the same three fields. An output that declared Data with only 'name' but Value with all three would pass the current assertions individually yet break the round-trip contract. Consider adding an assertion that Data and Value cover the same fields so prefill and result are symmetric."
+      },
+      {
+        "assertion": "Inputs are pre-populated from the data passed in by the caller (modalContext.data or this.data) \u00e2\u20ac\u201d editing existing values works, not just blank create.",
+        "reason": "The assertion is satisfied, but it does not distinguish between seeding from this.data in connectedCallback (correct, fires before first render) versus in render() (potentially too late or looping). The current output seeds in connectedCallback which is correct; an output that seeded in render() with a .value binding would also pass this assertion but could exhibit subtle reactivity bugs. Consider specifying that state is initialised once on connect, not on every render."
+      },
+      {
+        "assertion": "Cancel path calls reject/_rejectModal \u00e2\u20ac\u201d does not silently close.",
+        "reason": "The assertion verifies the Cancel button wires to _rejectModal, but does not check that there is no other dismissal path (e.g., a close icon or ESC handler) that bypasses rejection. If umb-body-layout supplies a built-in close button, that could silently close the modal. Worth noting as a coverage gap."
+      }
+    ],
+    "overall": "All ten assertions are substantive and well-targeted for the Angular-migration scenario. The three suggestions above address edge cases not covered by the current set, rather than flaws in the existing assertions."
+  }
+}

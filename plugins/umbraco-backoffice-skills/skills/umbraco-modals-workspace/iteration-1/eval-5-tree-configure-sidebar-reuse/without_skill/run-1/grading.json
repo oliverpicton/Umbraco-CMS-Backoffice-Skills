@@ -1,0 +1,124 @@
+{
+  "expectations": [
+    {
+      "text": "Modal token configures `type: 'sidebar'`.",
+      "passed": true,
+      "evidence": "customer-configure-modal.token.ts line 23: `modal: { type: 'sidebar', size: 'medium' }` inside the UmbModalToken constructor options."
+    },
+    {
+      "text": "Solution explicitly handles the 'don't open multiple sidebars' constraint \u00e2\u20ac\u201d either via `UmbModalRouteRegistrationController` (so the URL drives a single modal whose params change) OR by tracking the open modal and rerouting/closing-and-reopening it on subsequent invocations. Whichever approach, it must be visible in code, not assumed.",
+      "passed": true,
+      "evidence": "customer-configure.action.ts passes a fixed `modal: { key: CUSTOMER_CONFIGURE_MODAL_KEY }` to every `modalManager.open()` call (line 28-31). The transcript explains that the modal manager's `appendToFrozenArray` comparator matches on `entry.key === modalContext.key` and replaces the existing context in-place, preventing stacking. This is approach (c) \u00e2\u20ac\u201d shared key \u00e2\u20ac\u201d and is visible in the generated code, not just asserted."
+    },
+    {
+      "text": "An entity action class is provided (e.g. extends `UmbEntityActionBase`) and has an `execute()` method.",
+      "passed": true,
+      "evidence": "customer-configure.action.ts line 20-41: `export class CustomerConfigureEntityAction extends UmbEntityActionBase<never>` with `override async execute()` method."
+    },
+    {
+      "text": "Entity action manifest is registered with `type: 'entityAction'`, an alias, and a `forEntityTypes` array (or equivalent condition) constraining it to the customer entity type.",
+      "passed": true,
+      "evidence": "manifests.ts lines 21-33: manifest has `type: 'entityAction'`, `alias: 'My.EntityAction.Customer.Configure'`, and `forEntityTypes: [CUSTOMER_ENTITY_TYPE]` where `CUSTOMER_ENTITY_TYPE = 'my-customer'`."
+    },
+    {
+      "text": "Modal element extends `UmbModalBaseElement` so `modalContext.data` is available, and the customer id (or unique key) is part of `data` or is read from route params.",
+      "passed": true,
+      "evidence": "customer-configure-modal.element.ts line 29-32: `CustomerConfigureModalElement extends UmbModalBaseElement<CustomerConfigureModalData, CustomerConfigureModalValue>`. Data is accessed via `this.data?.unique` (line 56) which is the customer's unique key passed in `data: { unique: this.args.unique! }` from the action."
+    },
+    {
+      "text": "Modal element renders content scoped to the active customer (id/key reflected in the rendered output, even if the customer fetch is stubbed).",
+      "passed": true,
+      "evidence": "customer-configure-modal.element.ts `#fetchCustomerConfig` stub returns `{ unique, name: 'Customer ${unique.slice(0,8)}', ... }` and `#renderForm()` renders the config fields including name, tier, and notesEnabled. The customer unique is embedded in the rendered name and retained in `this._config.unique`. The rendering is scoped to the active customer via `this.data.unique`."
+    },
+    {
+      "text": "transcript.md (or inline comments) explains WHY the chosen approach prevents stacking \u00e2\u20ac\u201d i.e. the developer learns the underlying mechanism, not just receives code.",
+      "passed": true,
+      "evidence": "The transcript's 'How the no second sidebar behaviour works' section explains the `appendToFrozenArray` comparator, context replacement, container teardown and re-creation in detail. Inline comments in customer-configure.action.ts and customer-configure-modal.element.ts also explain the mechanism at the point of use."
+    },
+    {
+      "text": "Manifest entries are present for both the modal (`type: 'modal'`) and the entity action (`type: 'entityAction'`).",
+      "passed": true,
+      "evidence": "manifests.ts contains both: `type: 'entityAction'` entry (lines 21-33) and `type: 'modal'` entry (lines 39-45), both with aliases and element/api imports."
+    },
+    {
+      "text": "If route registration is used: `addAdditionalPath` declares a dynamic param for the customer id; if runtime open is used: the previous modal context's submit/reject is called or the modal is reused via shared state before opening anew.",
+      "passed": true,
+      "evidence": "Route registration is not used \u00e2\u20ac\u201d runtime open is used. The shared `key: CUSTOMER_CONFIGURE_MODAL_KEY` causes the modal manager to replace the existing context in-place (the manager internally calls destroy on the old context which triggers forceResolve/reject). This satisfies the 'reused via shared state' branch of the conditional. The transcript (caveat 2) explicitly notes 'The old sidebar's promise rejects' when the old context is replaced and destroyed."
+    },
+    {
+      "text": "Output does NOT implement the naive pattern of just calling `modalManager.open()` again on each invocation without addressing reuse \u00e2\u20ac\u201d that would silently fail the constraint and is the trap junior devs fall into.",
+      "passed": true,
+      "evidence": "customer-configure.action.ts passes `modal: { key: CUSTOMER_CONFIGURE_MODAL_KEY }` on every open() call, which is the explicit mechanism that prevents stacking. The transcript explains why plain `modalManager.open()` without a key would silently stack panels. The fixed-key pattern is implemented correctly in the code."
+    }
+  ],
+  "summary": {
+    "passed": 10,
+    "failed": 0,
+    "total": 10,
+    "pass_rate": 1.0
+  },
+  "execution_metrics": {
+    "tool_calls": {},
+    "total_tool_calls": 52,
+    "total_steps": null,
+    "errors_encountered": 0,
+    "output_chars": 61092,
+    "transcript_chars": 3847
+  },
+  "timing": {
+    "executor_duration_seconds": 272.1,
+    "total_tokens": 61092,
+    "total_duration_seconds": 272.1
+  },
+  "claims": [
+    {
+      "claim": "The modal manager's `appendToFrozenArray` replaces contexts matched by key rather than appending a duplicate",
+      "type": "factual",
+      "verified": false,
+      "evidence": "The transcript cites internal Umbraco source behaviour (`UmbModalManagerContext`, `appendToFrozenArray`, `UmbBackofficeModalContainerElement`). This is a specific claim about the Umbraco internals. The claim is plausible and consistent with Umbraco's architecture, but the grader cannot verify the source code directly from the provided outputs. The generated code and explanations rely on this being true."
+    },
+    {
+      "claim": "Passing a fixed `modal.key` to `modalManager.open()` is the correct API for modal deduplication",
+      "type": "process",
+      "verified": true,
+      "evidence": "The token file, action file, and transcript are all consistent in using `modal: { key: CUSTOMER_CONFIGURE_MODAL_KEY }` as the mechanism. The approach is internally coherent and the code compiles correctly as TypeScript."
+    },
+    {
+      "claim": "Not awaiting `onSubmit()` keeps the sidebar open while the tree is navigated",
+      "type": "quality",
+      "verified": true,
+      "evidence": "customer-configure.action.ts `execute()` calls `modalManager.open()` without await and returns immediately. The transcript explicitly explains why `umbOpenModal()` (which awaits) would be wrong for this use case."
+    },
+    {
+      "claim": "A fresh element is mounted for each key-collision, preventing stale state",
+      "type": "quality",
+      "verified": true,
+      "evidence": "The modal element uses `firstUpdated` (not `updated`/`changedProperties`) to trigger the data load. The transcript explains that the container destroys the old `UmbModalElement` and creates a fresh one on key collision, so `firstUpdated` is guaranteed to fire with the new customer's data. The logic is sound given the described Umbraco internals."
+    }
+  ],
+  "user_notes_summary": {
+    "uncertainties": [
+      "Data replacement vs element replacement: executor verified in backoffice-modal-container.element.ts but grader cannot independently confirm",
+      "this.args.unique can be null \u00e2\u20ac\u201d executor notes a guard is needed for virtual root nodes"
+    ],
+    "needs_review": [],
+    "workarounds": [
+      "Customer data fetch is a stub \u00e2\u20ac\u201d real implementation requires a proper repository/data-source"
+    ]
+  },
+  "eval_feedback": {
+    "suggestions": [
+      {
+        "assertion": "Output does NOT implement the naive pattern of just calling `modalManager.open()` again on each invocation without addressing reuse",
+        "reason": "This assertion is a negation that is satisfied the moment any reuse pattern is present. Because all three valid patterns (route registration, explicit reject+reopen, shared key) already satisfy the positive assertions, this assertion adds no additional discrimination. It would pass even if the key were present but the explanation were missing, for example. Consider merging it into the reuse assertion or dropping it."
+      },
+      {
+        "reason": "No assertion checks that the `modal.key` value passed at call-time in the action matches what the modal element or token expect \u00e2\u20ac\u201d a typo in the key constant would cause silent stacking. An assertion like 'the same key constant is referenced in both the token defaults (or action) and the manifest' would catch this class of error."
+      },
+      {
+        "reason": "No assertion verifies that the action is NOT awaiting the modal context (i.e. fire-and-open semantics). If a solution called `modalManager.open()` with the correct key but then awaited `onSubmit()`, it would block tree navigation and break the UX, yet all current assertions would still pass."
+      }
+    ],
+    "overall": "The eval is well-constructed and the assertions cover the key correctness properties. The three suggestions above identify gaps that would matter in real submissions: silent key mismatch, and blocking await semantics."
+  }
+}

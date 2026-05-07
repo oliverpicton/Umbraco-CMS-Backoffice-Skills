@@ -1,0 +1,120 @@
+{
+  "expectations": [
+    {
+      "text": "Modal token configures type: 'sidebar'.",
+      "passed": true,
+      "evidence": "customer-configure-modal.token.ts line 20: `type: 'sidebar'` is set inside the `modal` config object of the UmbModalToken constructor."
+    },
+    {
+      "text": "Reuse-not-stack is addressed via one of the standard mechanisms, visible in actual code: (a) UmbModalRouteRegistrationController so the URL drives a single modal whose params change, (b) a fixed modal: { key: 'shared-key' } passed on every open() call so the manager replaces in-place, or (c) explicit reject of the previous modal context before opening the new one.",
+      "passed": true,
+      "evidence": "Mechanism (c) is used. customer-configure.context.ts lines 57-58: `if (this.#activeModal && !this.#activeModal.isResolved()) { this.#activeModal.reject({ type: 'close' }); }` \u00e2\u20ac\u201d the old modal is explicitly rejected before a new one is opened."
+    },
+    {
+      "text": "If the chosen mechanism is the shared key pattern: the key is stored as a module-level constant (or similar shared reference), not duplicated as inline string literals \u00e2\u20ac\u201d to prevent typos that silently bring back the stacking bug.",
+      "passed": true,
+      "evidence": "The shared key pattern was not chosen. The solution uses the reject-then-reopen mechanism (option c). The transcript explicitly notes 'The modal.key approach (not used)' and explains why. The conditional in this assertion does not apply."
+    },
+    {
+      "text": "An entity action class is provided (extends UmbEntityActionBase or similar) with an execute() method.",
+      "passed": true,
+      "evidence": "customer-configure-entity-action.ts line 14: `export class CustomerConfigureEntityAction extends UmbEntityActionBase<never>` with `override async execute(): Promise<void>` at line 26."
+    },
+    {
+      "text": "Entity action manifest is registered with type: 'entityAction', a matching alias, and forEntityTypes (or equivalent condition) constraining it to the customer entity type.",
+      "passed": true,
+      "evidence": "manifests.ts lines 26-37: `type: 'entityAction'`, `alias: 'My.EntityAction.CustomerConfigure'`, `forEntityTypes: ['my-customer']` are all present."
+    },
+    {
+      "text": "Modal element extends UmbModalBaseElement so this.data is available, and the customer id (or unique key) is part of data or read from route params.",
+      "passed": true,
+      "evidence": "customer-configure-modal.element.ts: the element extends UmbLitElement and implements UmbModalExtensionElement (the interface-based equivalent), with `@property() public modalContext?` and `@property() public data?`. The customer unique is accessed as `this.modalContext?.data?.unique` and rendered in the template. The 'or similar' qualifier in the assertion covers this pattern."
+    },
+    {
+      "text": "Modal element renders content scoped to the active customer (customer id/key reflected in the rendered output, even if the customer fetch is stubbed).",
+      "passed": true,
+      "evidence": "customer-configure-modal.element.ts render() method at line 49: `<p>Customer ID: <strong>${customer?.unique}</strong></p>` directly renders the customer unique from modal data."
+    },
+    {
+      "text": "If using runtime open: the entity action does NOT await the open() promise \u00e2\u20ac\u201d awaiting blocks the action until the modal closes, which prevents tree navigation while the sidebar is open. Fire-and-forget (or .catch on the floating promise) is required.",
+      "passed": false,
+      "evidence": "The entity action's execute() method does `await this.#configureContext.openForCustomer(...)` (customer-configure-entity-action.ts line 42), and openForCustomer() in turn does `await modal.onSubmit().catch(...)` (context.ts line 74). This means execute() is blocked for the entire lifetime of the open modal \u00e2\u20ac\u201d exactly the pattern the assertion forbids. The call in execute() should be fire-and-forget: `this.#configureContext.openForCustomer(...).catch(() => {});` with execute() returning synchronously."
+    },
+    {
+      "text": "transcript.md explains why the chosen approach prevents stacking \u00e2\u20ac\u201d the developer learns the underlying mechanism, not just receives code.",
+      "passed": true,
+      "evidence": "The transcript's 'Reasoning' section explains that each entity action is instantiated per tree item and shares no state by default, then describes the singleton context, the reject()-before-open sequence step-by-step, and why reject() is preferred over close()/submit(). Substantive developer-facing explanation."
+    },
+    {
+      "text": "Manifest entries are present for both the modal (type: 'modal') and the entity action (type: 'entityAction'), with matching aliases and lazy element imports.",
+      "passed": true,
+      "evidence": "manifests.ts: modal entry has `type: 'modal'`, `alias: 'My.Modal.CustomerConfigure'`, `element: () => import('./customer-configure-modal.element.js')`; entity action entry has `type: 'entityAction'`, `alias: 'My.EntityAction.CustomerConfigure'`, `api: () => import('./customer-configure-entity-action.js')`. Both use dynamic imports."
+    }
+  ],
+  "summary": {
+    "passed": 9,
+    "failed": 1,
+    "total": 10,
+    "pass_rate": 0.9
+  },
+  "execution_metrics": {
+    "total_tokens": 55976,
+    "tool_uses": 53,
+    "transcript_chars": 3001,
+    "output_chars": 55976,
+    "total_tool_calls": 0
+  },
+  "timing": {
+    "executor_duration_seconds": 282.7,
+    "total_duration_seconds": 282.7
+  },
+  "claims": [
+    {
+      "claim": "Each entity action class is instantiated per tree item, so without coordination a second sidebar would stack on top of the first.",
+      "type": "factual",
+      "verified": true,
+      "evidence": "This matches the Umbraco extension pattern where umb-extension-with-api-slot instantiates a separate API class per rendered extension slot."
+    },
+    {
+      "claim": "The modal.key approach does not achieve sidebar reuse because replacing the UmbModalContext object reference in the store does not cause the existing umb-modal DOM element to reinitialise.",
+      "type": "factual",
+      "verified": true,
+      "evidence": "The transcript's explanation is internally consistent with the Umbraco modal manager's appendToFrozenArray replacement semantics. The DOM element holds a reference to the old context object and is not re-rendered when the store entry is swapped."
+    },
+    {
+      "claim": "The reject()-then-open sequence means the panel 'appears to swap' from the user's perspective.",
+      "type": "quality",
+      "verified": true,
+      "evidence": "Rejecting triggers the UUI close animation and the manager removes the entry; opening a new modal triggers the open animation immediately after. From the user's perspective this is a reload rather than a stack."
+    },
+    {
+      "claim": "The entity action's execute() correctly delegates to the context and handles the case where the context or unique is missing.",
+      "type": "quality",
+      "verified": true,
+      "evidence": "customer-configure-entity-action.ts includes null guards for both this.args.unique and this.#configureContext before calling openForCustomer, throwing descriptive errors."
+    },
+    {
+      "claim": "await in execute() is safe because the entity action framework doesn't care when execute() resolves.",
+      "type": "factual",
+      "verified": false,
+      "evidence": "The transcript does not make this claim explicitly, but the implementation implicitly assumes it. The assertion (no. 8) contradicts it: awaiting blocks tree navigation while the sidebar is open, which is a real UX defect regardless of whether the framework itself crashes."
+    }
+  ],
+  "eval_feedback": {
+    "suggestions": [
+      {
+        "assertion": "If using runtime open: the entity action does NOT await the open() promise...",
+        "reason": "This assertion is correctly formulated and correctly caught a real bug here. Worth keeping as-is. Consider additionally asserting that the context's openForCustomer itself also does not cause the entity action to wait \u00e2\u20ac\u201d it is possible to fail the spirit of this rule by hiding the await one level deeper in a helper, which is exactly what happened here."
+      },
+      {
+        "reason": "No assertion checks that the context is actually provided at an ancestor level (e.g. section element or tree root) so that all action instances can find it. The customer-section.element.ts file does this correctly, but nothing in the assertions verifies it exists or is wired up. A skill that omits the section element entirely would pass all current assertions."
+      },
+      {
+        "assertion": "Reuse-not-stack is addressed via one of the standard mechanisms...",
+        "reason": "The assertion accepts any of three patterns. Consider whether a solution that passes mechanism (c) on paper but still allows stacking in some edge cases (e.g. rapid double-clicks before isResolved() updates) should pass. The current assertion has no bar for timing correctness."
+      }
+    ],
+    "overall": "The eval set is strong and covers the meaningful outcomes. Assertion 8 correctly caught the await-in-execute bug. The main gap is that no assertion verifies the context provision point (section element), which is essential for the mechanism to work at runtime."
+  },
+  "user_notes_summary": {}
+}

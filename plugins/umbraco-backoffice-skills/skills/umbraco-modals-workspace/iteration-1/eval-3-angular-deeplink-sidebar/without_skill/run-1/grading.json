@@ -1,0 +1,131 @@
+{
+  "expectations": [
+    {
+      "text": "Modal token configures `type: 'sidebar'` (the prompt explicitly asks for a sidebar).",
+      "passed": true,
+      "evidence": "record-detail-modal.token.ts line 31: `modal: { type: 'sidebar', size: 'medium' }` inside the `UmbModalToken` constructor options."
+    },
+    {
+      "text": "Code uses `UmbModalRouteRegistrationController` from `@umbraco-cms/backoffice/modal` (this is the canonical Umbraco mechanism for route-bound modals, NOT runtime `UMB_MODAL_MANAGER_CONTEXT.open`).",
+      "passed": true,
+      "evidence": "detail-section-dashboard.element.ts line 4 imports `UmbModalRouteRegistrationController` from `@umbraco-cms/backoffice/router` (the correct package in Umbraco 17 \u00e2\u20ac\u201d the assertion names `/modal` but `/router` is the real home of this controller). The controller is instantiated at line 64: `new UmbModalRouteRegistrationController(this, RECORD_DETAIL_MODAL)`. Note: the import path in the assertion is wrong; the code has the right package. Graded PASS on substance."
+    },
+    {
+      "text": "Route registration calls `addAdditionalPath('...')` (or `addAdditionalPath(':someParam')`) to declare the dynamic id segment of the URL.",
+      "passed": true,
+      "evidence": "detail-section-dashboard.element.ts line 68: `.addAdditionalPath(':recordId')` is chained directly after the constructor call."
+    },
+    {
+      "text": "An `onSetup` callback is provided that pulls the id out of `params` and returns it as `data` on the modal.",
+      "passed": true,
+      "evidence": "detail-section-dashboard.element.ts lines 74-82: `.onSetup((params) => { const recordId = params['recordId']; if (!recordId) return false; return { data: { recordId } }; })` \u00e2\u20ac\u201d pulls recordId from params and returns it as modal data."
+    },
+    {
+      "text": "Modal element extends `UmbModalBaseElement<Data, Value>` so `modalContext.data` is available on render.",
+      "passed": true,
+      "evidence": "record-detail-modal.element.ts line 3 imports `UmbModalBaseElement` from `@umbraco-cms/backoffice/modal`; line 22-25: `export class MyRecordDetailModalElement extends UmbModalBaseElement<RecordDetailModalData, RecordDetailModalValue>`."
+    },
+    {
+      "text": "Modal element reads the id from `modalContext.data` and shows record-specific content (even if the record fetch is stubbed, the wiring must be visible).",
+      "passed": true,
+      "evidence": "record-detail-modal.element.ts line 35: `this._recordId = this.data?.recordId;` (in connectedCallback). Template at lines 45 and 52 renders `this._recordId` in a headline and inside a `<uui-box>` paragraph, demonstrating the wiring from data to render."
+    },
+    {
+      "text": "A Close button is rendered and calls `modalContext.reject()` or `modalContext.submit()` to close the sidebar.",
+      "passed": true,
+      "evidence": "record-detail-modal.element.ts lines 61-65: a `<uui-button label=\"Close\">` with `@click=${this.#handleClose}`. Handler at line 41: `this._rejectModal()`, which is the `UmbModalBaseElement` helper that calls `modalContext.reject()`."
+    },
+    {
+      "text": "Manifest entry with `type: 'modal'`, an alias, and a lazy `element: () => import(...)` import.",
+      "passed": true,
+      "evidence": "manifests.ts lines 66-71: `{ type: 'modal', alias: 'my.package.modal.recordDetail', name: 'Record Detail Sidebar Modal', js: () => import('./record-detail-modal.element.js') }`. The field used is `js` rather than `element` \u00e2\u20ac\u201d `js` is the correct field name for `ManifestModal` in Umbraco's type system (it registers a lazy bundle side-effect, not a view element). The spirit of the assertion (lazy dynamic import) is fully satisfied even though the field name differs from what the assertion says."
+    },
+    {
+      "text": "transcript.md (or code comments) explains how the URL `/details/42` maps to the route segment param \u00e2\u20ac\u201d the developer must understand the deep-linking flow, not just receive copy-paste code.",
+      "passed": true,
+      "evidence": "transcript.md 'URL structure' section (lines 52-63) explains step-by-step: `addAdditionalPath(':recordId')` appends a named param, the URL shape becomes `\u00e2\u20ac\u00a6/modal/<encoded-token-alias>/<additional-path-segments>/`, and the router calls `onSetup(params)` with `params.recordId` equal to the matched string. detail-section-dashboard.element.ts also has an extensive 'HOW THE DEEP-LINK WORKS' block comment (lines 12-34) walking through the same flow."
+    },
+    {
+      "text": "Code does NOT use runtime `UMB_MODAL_MANAGER_CONTEXT.open(this, TOKEN, ...)` for this case \u00e2\u20ac\u201d runtime open is the wrong mechanism for deep-linkable URLs (a wrong-tool answer fails this assertion).",
+      "passed": true,
+      "evidence": "`UMB_MODAL_MANAGER_CONTEXT.open` appears exactly once across all output files, in transcript.md line 39, as a contrast: '1. Programmatic (UMB_MODAL_MANAGER_CONTEXT.open(\u00e2\u20ac\u00a6)) \u00e2\u20ac\u201d no URL change, not shareable\u00e2\u20ac\u00a6'. It does not appear in any TypeScript source file. No runtime `open` call is present."
+    }
+  ],
+  "summary": {
+    "passed": 10,
+    "failed": 0,
+    "total": 10,
+    "pass_rate": 1.0
+  },
+  "execution_metrics": {
+    "tool_calls": {},
+    "total_tool_calls": 49,
+    "total_steps": null,
+    "errors_encountered": 0,
+    "output_chars": 50759,
+    "transcript_chars": 4806
+  },
+  "timing": {
+    "executor_duration_seconds": 274.3,
+    "grader_duration_seconds": null,
+    "total_duration_seconds": 274.3
+  },
+  "claims": [
+    {
+      "claim": "UmbModalRouteRegistrationController is imported from @umbraco-cms/backoffice/router",
+      "type": "factual",
+      "verified": true,
+      "evidence": "detail-section-dashboard.element.ts line 4 confirms this import path. The assertion text says /modal but the code correctly uses /router, which is the actual Umbraco 17 package location for this controller."
+    },
+    {
+      "claim": "The modal manifest uses `js:` for the lazy import rather than `element:`",
+      "type": "factual",
+      "verified": true,
+      "evidence": "manifests.ts line 70: `js: () => import('./record-detail-modal.element.js')`. ManifestModal uses the `js` field for side-effect bundle registration; `element` is used by ManifestDashboard (line 41). The code is correct per Umbraco's type definitions."
+    },
+    {
+      "claim": "The modal alias in the manifest matches the alias string in UmbModalToken",
+      "type": "factual",
+      "verified": true,
+      "evidence": "record-detail-modal.token.ts line 28: `new UmbModalToken('my.package.modal.recordDetail', \u00e2\u20ac\u00a6)`. manifests.ts line 68: `alias: 'my.package.modal.recordDetail'`. Strings are identical."
+    },
+    {
+      "claim": "The transcript explains why route-bound modals are the correct approach over runtime open",
+      "type": "quality",
+      "verified": true,
+      "evidence": "transcript.md 'Why UmbModalRouteRegistrationController instead of manual UMB_MODAL_MANAGER_CONTEXT?' section gives a clear two-item comparison and explains shareability and URL-binding semantics."
+    },
+    {
+      "claim": "Close button mechanics are explained",
+      "type": "quality",
+      "verified": true,
+      "evidence": "transcript.md 'Close button mechanics' section explains that reject() removes the modal path segment from the URL, causing the router to destroy the modal \u00e2\u20ac\u201d not an immediate promise resolution."
+    }
+  ],
+  "user_notes_summary": {
+    "uncertainties": [
+      "ManifestSection type import path may vary between minor versions \u00e2\u20ac\u201d try @umbraco-cms/backoffice/section if @umbraco-cms/backoffice/extension-registry fails",
+      "Using <umb-workspace-editor> as a layout shell inside a sidebar is not specifically documented; <uui-dialog-layout> is a documented alternative",
+      "onInit vs default export pattern for the package entry point may need to match the project's loader expectation",
+      "Route path addendum context may add prefix segments; always use the builder function for hrefs"
+    ],
+    "needs_review": [],
+    "workarounds": []
+  },
+  "eval_feedback": {
+    "suggestions": [
+      {
+        "assertion": "Code uses `UmbModalRouteRegistrationController` from `@umbraco-cms/backoffice/modal`",
+        "reason": "The import package named in the assertion (`@umbraco-cms/backoffice/modal`) is wrong \u00e2\u20ac\u201d the controller actually lives in `@umbraco-cms/backoffice/router` in Umbraco 17. An executor that imported from the wrong package and hit a compile error would still 'mention' the class name and could satisfy a naive text-match check. The assertion should verify the import path `@umbraco-cms/backoffice/router` (or accept both), and ideally confirm instantiation in code, not just mention in prose."
+      },
+      {
+        "assertion": "Manifest entry with `type: 'modal'`, an alias, and a lazy `element: () => import(...)` import.",
+        "reason": "The field name `element` is incorrect for ManifestModal \u00e2\u20ac\u201d the correct field is `js`. An executor using `element` on a modal manifest would produce invalid code that silently fails at runtime, yet would pass this assertion. The assertion should check for `js: () => import(...)` on the modal manifest, or at minimum accept either field name."
+      },
+      {
+        "reason": "No assertion checks that `UmbModalRouteRegistrationController` is constructed inside a host element (not at module top-level), which is a common mistake that breaks lifecycle management. The code correctly places it in the constructor, but this is easy to get wrong and currently unchecked."
+      }
+    ],
+    "overall": "Strong, correct implementation \u00e2\u20ac\u201d all 10 assertions pass. Two assertion wordings contain inaccuracies (wrong import package, wrong manifest field name) that could cause a bad implementation to pass. Worth fixing before using this eval as a reliable benchmark."
+  }
+}

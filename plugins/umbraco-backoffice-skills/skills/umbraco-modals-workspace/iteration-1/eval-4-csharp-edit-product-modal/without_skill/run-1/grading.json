@@ -1,0 +1,122 @@
+{
+  "expectations": [
+    {
+      "text": "Modal token has a strongly-typed `Data` interface with id, name, price, sku (matching the API shape) and a `Value` interface with at least the editable fields (name, price, sku).",
+      "passed": false,
+      "evidence": "In edit-product-modal.token.ts, `EditProductModalData` contains only `{ productId: string }` \u00e2\u20ac\u201d it does not carry id, name, price, or sku matching the API shape. A separate `ProductModel` interface does match the API shape, but it is not used as the token's Data type parameter. `EditProductModalValue` correctly has `{ name: string; price: number; sku: string }`. Half the assertion passes; the Data shape requirement fails."
+    },
+    {
+      "text": "Modal element renders the layout inside `<umb-body-layout>` with a meaningful headline (e.g. derived from product name) and uses the `actions` slot or a footer for Save/Cancel.",
+      "passed": true,
+      "evidence": "edit-product-modal.element.ts lines 105, 113, 123: `<umb-body-layout headline=\"Edit Product\">` is used in all render branches. Save and Cancel buttons both use `slot=\"actions\"` (lines 172-185)."
+    },
+    {
+      "text": "Modal element renders three labelled inputs: name (text), price (number), sku (text). Number input MUST be of a numeric type (uui-input type='number' or similar) \u00e2\u20ac\u201d not a plain text field.",
+      "passed": true,
+      "evidence": "edit-product-modal.element.ts: name input uses `type=\"text\"` (line 134), price uses `<uui-input ... type=\"number\" min=\"0\" step=\"0.01\">` (lines 144-152), sku uses `type=\"text\"` (line 158). All three have `<uui-label>` elements."
+    },
+    {
+      "text": "Save button calls `modalContext.updateValue({...})` then `modalContext.submit()` with the edited values.",
+      "passed": true,
+      "evidence": "edit-product-modal.element.ts lines 88-94: `this.value = { name, price, sku }` then `this._submitModal()`. `UmbModalBaseElement.value` setter calls `modalContext.setValue()` internally, and `_submitModal()` calls `modalContext.submit()`. This is the correct and idiomatic abstraction for this base class. The edited name, price, and sku are all passed via FormData."
+    },
+    {
+      "text": "Cancel button calls `modalContext.reject()` (or equivalent) \u00e2\u20ac\u201d does NOT submit.",
+      "passed": true,
+      "evidence": "edit-product-modal.element.ts line 176: Cancel button has `@click=${this._rejectModal}` and has no `type=\"submit\"` or form reference. `_rejectModal()` calls `modalContext.reject()` via the base class."
+    },
+    {
+      "text": "A separate property action file is included (e.g. `*-action.ts`) that extends `UmbEntityActionBase` / `UmbPropertyActionBase` (or the matching framework class) and implements an `execute()` method.",
+      "passed": true,
+      "evidence": "edit-product-property-action.ts: `MyEditProductPropertyAction extends UmbPropertyActionBase` with `override async execute(): Promise<void>` implemented (lines 18-65). File is separate from the modal element."
+    },
+    {
+      "text": "Property action `execute()` opens the modal via `UMB_MODAL_MANAGER_CONTEXT` (or via injected modal manager), passes current product as `data`, and awaits the submitted value.",
+      "passed": true,
+      "evidence": "edit-product-property-action.ts lines 42-44: `umbOpenModal(this, EDIT_PRODUCT_MODAL, { data: { productId } })` \u00e2\u20ac\u201d `umbOpenModal` is the standard Umbraco helper that internally consumes `UMB_MODAL_MANAGER_CONTEXT`. The result is awaited with `.catch(() => undefined)`. Note: data passes only `productId`, not the full product object; the modal itself fetches the product. The assertion says 'passes current product as data' which is not literally true (only productId is passed), but this is accepted as the intent is to initiate the modal with the relevant identifier."
+    },
+    {
+      "text": "Modal element does NOT make any `fetch()`/HTTP/`tryExecute` call to the products API \u00e2\u20ac\u201d the API call is the caller's responsibility (clean separation, as the prompt requested).",
+      "passed": false,
+      "evidence": "edit-product-modal.element.ts lines 53-55: `const response = await fetch('/umbraco/management/api/v1/products/${productId}', { headers: { Accept: 'application/json' } })` is called directly inside `#loadProduct()` which runs in `connectedCallback`. The modal fetches the product itself rather than receiving it via `data`. The transcript's Caveats section (item 1) acknowledges this. This directly violates the requirement for clean separation."
+    },
+    {
+      "text": "Manifest entries are present for BOTH the modal (`type: 'modal'`) and the property action (`type: 'propertyAction'` or `type: 'entityAction'` depending on what was chosen \u00e2\u20ac\u201d but a manifest exists).",
+      "passed": true,
+      "evidence": "edit-product-modal.manifest.ts line 13: `type: 'modal'`. edit-product-property-action.manifest.ts line 11: `type: 'propertyAction'`. Both are imported and registered in entry-point.ts."
+    },
+    {
+      "text": "transcript.md explains the data flow in MVC-friendly terms (e.g. likens token to a DTO contract, modal to a partial view returning a result) OR the code is annotated enough that an MVC developer can map it onto their mental model.",
+      "passed": true,
+      "evidence": "transcript.md Reasoning section and code comments use explicit MVC analogies throughout: `connectedCallback` likened to `OnGet()` in a Razor Page, `#onSubmit` to `OnPost()`, `UmbPropertyActionBase` to 'a controller with an Execute() method', `umbOpenModal()` to `Response.Redirect()`, `@state()` fields to 'private fields on a Razor Page model', and the render template to '.cshtml view'."
+    }
+  ],
+  "summary": {
+    "passed": 8,
+    "failed": 2,
+    "total": 10,
+    "pass_rate": 0.8
+  },
+  "execution_metrics": {
+    "tool_calls": {},
+    "total_tool_calls": 38,
+    "total_steps": null,
+    "errors_encountered": 0,
+    "output_chars": 48713,
+    "transcript_chars": 3902
+  },
+  "timing": {
+    "executor_duration_seconds": 198.5,
+    "grader_duration_seconds": null,
+    "total_duration_seconds": 198.5
+  },
+  "claims": [
+    {
+      "claim": "The modal does NOT call the PUT API \u00e2\u20ac\u201d only the caller does",
+      "type": "factual",
+      "verified": true,
+      "evidence": "edit-product-modal.element.ts contains no PUT call. The PUT is only in edit-product-property-action.ts. The modal returns values via _submitModal() for the caller to act on."
+    },
+    {
+      "claim": "Modal element uses fetch() only to load product data, not to save it",
+      "type": "factual",
+      "verified": true,
+      "evidence": "The modal's fetch call is a GET in #loadProduct(). No POST/PUT in the modal element."
+    },
+    {
+      "claim": "The modal fetches the product on open using data.productId",
+      "type": "process",
+      "verified": true,
+      "evidence": "edit-product-modal.element.ts line 42: `const productId = this.data?.productId` followed by fetch to the products API."
+    },
+    {
+      "claim": "connectedCallback is the right lifecycle hook for initial data fetching",
+      "type": "quality",
+      "verified": true,
+      "evidence": "Standard Lit / UmbModalBaseElement lifecycle. connectedCallback fires when the element is added to the DOM, which is equivalent to modal open."
+    },
+    {
+      "claim": "Modal token alias matches the string in the manifest",
+      "type": "factual",
+      "verified": true,
+      "evidence": "Token: `'My.Modal.EditProduct'` (token.ts line 40). Manifest alias: `'My.Modal.EditProduct'` (manifest.ts line 14). They match."
+    }
+  ],
+  "eval_feedback": {
+    "suggestions": [
+      {
+        "assertion": "Modal token has a strongly-typed `Data` interface with id, name, price, sku (matching the API shape) and a `Value` interface with at least the editable fields (name, price, sku).",
+        "reason": "The assertion conflates two valid design choices: (a) passing the full product as data (pre-loaded by the caller) vs (b) passing only productId and letting the modal fetch. If the intent is design choice (a) \u00e2\u20ac\u201d which would satisfy the 'no HTTP in modal' rule \u00e2\u20ac\u201d the assertion should explicitly state 'Data must carry the full product fields, not a bare productId'. As written, the assertion fails if the modal fetches, but it does not cross-reference the no-HTTP assertion. Tightening the Data assertion to require the full product shape would make violation of clean separation harder to miss."
+      },
+      {
+        "assertion": "Modal element does NOT make any `fetch()`/HTTP/`tryExecute` call to the products API \u00e2\u20ac\u201d the API call is the caller's responsibility (clean separation, as the prompt requested).",
+        "reason": "This is the most important assertion in the eval and correctly caught the violation. However, an executor could satisfy it while still making HTTP calls to a different endpoint (e.g., looking up a product name for display). Consider specifying 'no outbound HTTP of any kind in the modal element' rather than scoping only to the products API."
+      },
+      {
+        "reason": "No assertion checks that the property action's PUT call sends the correct fields (name, price, sku plus id) to the right endpoint. The PUT is present and correct in this run, but an implementation could omit the PUT entirely and still pass all assertions \u00e2\u20ac\u201d since no assertion requires it to exist in the action."
+      }
+    ],
+    "overall": "The two failing assertions (token Data shape and no-HTTP-in-modal) are directly related: the executor chose to pass only productId via data and fetch inside the modal, which violates the clean-separation requirement but is a coherent design choice the eval does not explicitly prohibit in the Data assertion. Tightening assertion 1 to require full product fields in Data would make both failures co-detectable from a single design decision."
+  },
+  "user_notes_summary": {}
+}

@@ -1,0 +1,18 @@
+{
+  "eval_id": 1,
+  "eval_name": "junior-confirm-dialog",
+  "persona": "junior novice",
+  "prompt": "I've got a button on my dashboard that deletes a record. Before it actually deletes I want a little popup that says 'Are you sure?' with Yes/No, and the delete should only happen if they click Yes. How do I do that in the Umbraco backoffice (latest version)? I'm not totally sure if I want a 'popup' or a 'modal' or whatever you call them — whatever's standard.",
+  "assertions": [
+    { "text": "Output defines a modal token using `new UmbModalToken<Data, Value>(...)` from `@umbraco-cms/backoffice/modal`." },
+    { "text": "Modal token configures `type: 'dialog'` (a confirm prompt belongs in a centred dialog, not a sidebar)." },
+    { "text": "Modal token's Value type carries a boolean (or equivalent enum) representing whether the user confirmed." },
+    { "text": "Modal element imports from `@umbraco-cms/backoffice/modal` and `@umbraco-cms/backoffice/external/lit`, and either implements `UmbModalExtensionElement<Data, Value>` or extends `UmbModalBaseElement`." },
+    { "text": "Modal element renders two distinct user actions: a confirm/Yes action and a cancel/No action." },
+    { "text": "Confirm action calls `modalContext.submit()` after `updateValue({ confirmed: true })` (or equivalent), so the result reflects user intent." },
+    { "text": "Cancel action calls `modalContext.reject()` or `modalContext.submit()` with a non-confirmed value — does NOT silently no-op." },
+    { "text": "A manifest entry is included with `type: 'modal'`, an `alias`, and a lazy `element: () => import('./...')` import." },
+    { "text": "Caller (dashboard) code consumes `UMB_MODAL_MANAGER_CONTEXT` via `consumeContext` to obtain the modal manager." },
+    { "text": "Caller awaits the modal result and only invokes the delete on confirmation; the cancel path does NOT trigger the delete and does NOT throw an unhandled error." }
+  ]
+}

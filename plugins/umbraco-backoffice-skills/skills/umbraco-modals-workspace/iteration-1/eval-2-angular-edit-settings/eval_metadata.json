@@ -1,0 +1,18 @@
+{
+  "eval_id": 2,
+  "eval_name": "angular-edit-settings",
+  "persona": "angularjs converter",
+  "prompt": "In old Umbraco we used $modal.open from angular-ui and it gave you back a promise — you'd .then() on it to get the user's input. I'm porting a dashboard where the user clicks 'Edit Settings' and gets a modal with a few form fields (a name, a description, a toggle for 'enabled'), they hit Save, and the dashboard updates with whatever they entered. What's the equivalent in the new backoffice — is it UmbModal something? Don't worry about persisting it, just the modal piece and how I get the form values back into the dashboard so I can use them.",
+  "assertions": [
+    { "text": "Modal token declares both a `Data` interface (for prefill) and a `Value` interface (for the result) with explicit field names matching the prompt: name, description, enabled." },
+    { "text": "Modal element either extends `UmbModalBaseElement<Data, Value>` (preferred) or implements `UmbModalExtensionElement<Data, Value>`." },
+    { "text": "Modal element renders three form inputs: a text input for name, a text input or textarea for description, and a toggle/checkbox for enabled." },
+    { "text": "Inputs are pre-populated with the current settings supplied via `modalContext.data` (so editing existing values works, not just blank create)." },
+    { "text": "Save button reads the current input values, calls `modalContext.updateValue({...})` (or sets `value`) and then `modalContext.submit()`." },
+    { "text": "A Cancel button is present and calls `modalContext.reject()` (or equivalent) — not just closes silently." },
+    { "text": "Manifest entry with `type: 'modal'`, an alias, and a lazy `element: () => import(...)` import." },
+    { "text": "Dashboard code consumes `UMB_MODAL_MANAGER_CONTEXT` and opens the modal via `manager.open(this, TOKEN, { data: currentSettings })`." },
+    { "text": "Dashboard awaits the result via the modal context's submit promise (e.g. `await modalContext.onSubmit()`) and assigns the returned values back to its own state." },
+    { "text": "Output explicitly addresses the AngularJS framing — e.g. transcript.md or code comment mentions the Promise / await equivalent of `$modal.open().then()`, OR the code uses `await` semantics that map cleanly onto the developer's mental model." }
+  ]
+}

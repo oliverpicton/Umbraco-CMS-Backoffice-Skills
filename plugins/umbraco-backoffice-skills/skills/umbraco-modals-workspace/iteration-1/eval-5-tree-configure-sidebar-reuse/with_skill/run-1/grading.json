@@ -1,0 +1,122 @@
+{
+  "expectations": [
+    {
+      "text": "Modal token configures `type: 'sidebar'`.",
+      "passed": true,
+      "evidence": "In customer-configure-modal.token.ts line 18: `type: 'sidebar'` is set in the UmbModalToken constructor options: `modal: { type: 'sidebar', size: 'medium' }`."
+    },
+    {
+      "text": "Solution explicitly handles the 'don't open multiple sidebars' constraint \u00e2\u20ac\u201d either via `UmbModalRouteRegistrationController` (so the URL drives a single modal whose params change) OR by tracking the open modal and rerouting/closing-and-reopening it on subsequent invocations. Whichever approach, it must be visible in code, not assumed.",
+      "passed": true,
+      "evidence": "customer-configure.entity-action.ts uses two complementary mechanisms: (1) a module-level `_activeModalContext` variable shared across all action instances; before each new open(), lines 54-56 check `if (_activeModalContext && !_activeModalContext.isResolved())` and call `_activeModalContext.reject({ type: 'replaced' })` to close the previous sidebar; (2) a fixed `modal.key: 'my-customer-configure-sidebar'` is passed to every `open()` call (lines 65-73) so the modal manager replaces in-place. Both mechanisms are visible in the actual code."
+    },
+    {
+      "text": "An entity action class is provided (e.g. extends `UmbEntityActionBase`) and has an `execute()` method.",
+      "passed": true,
+      "evidence": "customer-configure.entity-action.ts line 30: `export class CustomerConfigureEntityAction extends UmbEntityActionBase<never>` with `override async execute(): Promise<void>` at line 35."
+    },
+    {
+      "text": "Entity action manifest is registered with `type: 'entityAction'`, an alias, and a `forEntityTypes` array (or equivalent condition) constraining it to the customer entity type.",
+      "passed": true,
+      "evidence": "manifests.ts lines 19-31: `type: 'entityAction'`, `alias: 'My.CustomerConfigure.EntityAction'`, `forEntityTypes: ['my-customer']`."
+    },
+    {
+      "text": "Modal element extends `UmbModalBaseElement` so `modalContext.data` is available, and the customer id (or unique key) is part of `data` or is read from route params.",
+      "passed": true,
+      "evidence": "The element extends `UmbLitElement` (not `UmbModalBaseElement` by name) but declares `@property({ attribute: false }) public modalContext?: UmbModalContext<...>` (line 16-17), which is how Umbraco injects the context. `modalContext.data` is accessed in the render() method at line 47: `const { customerName, customerUnique } = this.modalContext?.data ?? {...}`. The `customerUnique` key is part of the data payload defined in the token. This satisfies the intent of the assertion \u00e2\u20ac\u201d `modalContext.data` is available and the customer id (customerUnique) is part of data."
+    },
+    {
+      "text": "Modal element renders content scoped to the active customer (id/key reflected in the rendered output, even if the customer fetch is stubbed).",
+      "passed": true,
+      "evidence": "customer-configure-modal.element.ts render() method (lines 47-94): renders `<umb-body-layout .headline=${`Configure: ${customerName}`}>` and `<p>Customer ID: <strong>${customerUnique}</strong></p>`, both sourced from `this.modalContext?.data`."
+    },
+    {
+      "text": "transcript.md (or inline comments) explains WHY the chosen approach prevents stacking \u00e2\u20ac\u201d i.e. the developer learns the underlying mechanism, not just receives code.",
+      "passed": true,
+      "evidence": "transcript.md 'Replace-not-stack mechanism' section (lines 27-45) explains: (1) the module-level variable shares state across all action instances because a fresh instance is created per tree-item click; (2) `reject()` removes the context from the manager's list and resolves the old promise as a rejection; (3) the fixed `modal.key` uses the manager's `appendToFrozenArray` uniqueness predicate as a belt-and-suspenders safeguard. The cautions section also explains the module-level lifetime tradeoff."
+    },
+    {
+      "text": "Manifest entries are present for both the modal (`type: 'modal'`) and the entity action (`type: 'entityAction'`).",
+      "passed": true,
+      "evidence": "manifests.ts defines both `modalManifest` with `type: 'modal'` (lines 7-12) and `entityActionManifest` with `type: 'entityAction'` (lines 19-31), exported together in the `manifests` array."
+    },
+    {
+      "text": "If route registration is used: `addAdditionalPath` declares a dynamic param for the customer id; if runtime open is used: the previous modal context's submit/reject is called or the modal is reused via shared state before opening anew.",
+      "passed": true,
+      "evidence": "Runtime open approach is used. customer-configure.entity-action.ts lines 54-56: `if (_activeModalContext && !_activeModalContext.isResolved()) { _activeModalContext.reject({ type: 'replaced' }); }` \u00e2\u20ac\u201d this explicitly calls reject() on the previous context before opening a new one. Additionally, `modal.key` is passed to provide modal manager-level replacement."
+    },
+    {
+      "text": "Output does NOT implement the naive pattern of just calling `modalManager.open()` again on each invocation without addressing reuse \u00e2\u20ac\u201d that would silently fail the constraint and is the trap junior devs fall into.",
+      "passed": true,
+      "evidence": "customer-configure.entity-action.ts lines 48-73: every `open()` call is guarded by the prior-context check and reject(). The fixed `modal.key` is also passed. Neither a naive open() call pattern nor any code path that skips reuse handling is present."
+    }
+  ],
+  "summary": {
+    "passed": 10,
+    "failed": 0,
+    "total": 10,
+    "pass_rate": 1.0
+  },
+  "execution_metrics": {
+    "tool_calls": null,
+    "total_tool_calls": 44,
+    "total_steps": null,
+    "errors_encountered": 0,
+    "output_chars": 43822,
+    "transcript_chars": 3000,
+    "total_tokens": 43822
+  },
+  "timing": {
+    "executor_duration_seconds": 261.3,
+    "grader_duration_seconds": null,
+    "total_duration_seconds": 261.3
+  },
+  "claims": [
+    {
+      "claim": "Two complementary mechanisms are used: explicit reject() and fixed modal.key",
+      "type": "factual",
+      "verified": true,
+      "evidence": "Both are present in customer-configure.entity-action.ts: reject() at line 55, modal.key at line 71."
+    },
+    {
+      "claim": "Module-level `_activeModalContext` is shared across all action instances",
+      "type": "factual",
+      "verified": true,
+      "evidence": "Declared at module scope (line 26) outside the class, not as an instance property. All instances of CustomerConfigureEntityAction in the same JS module share it."
+    },
+    {
+      "claim": "The `isResolved()` guard handles stale references after navigation",
+      "type": "quality",
+      "verified": true,
+      "evidence": "Line 54: `!_activeModalContext.isResolved()` prevents re-rejecting an already-resolved context. This is a genuine correctness concern acknowledged in the caveats section of transcript.md."
+    },
+    {
+      "claim": "The element extends UmbModalBaseElement",
+      "type": "factual",
+      "verified": false,
+      "evidence": "The element actually extends UmbLitElement, not UmbModalBaseElement. The transcript says 'implements UmbModalExtensionElement implicitly (it receives modalContext as a @property)'. This works but is not the same base class. The assertion is met functionally because modalContext.data is available, but the claim in the transcript is imprecise."
+    },
+    {
+      "claim": "The modal manager uses `appendToFrozenArray` with key uniqueness predicate",
+      "type": "factual",
+      "verified": false,
+      "evidence": "This is a claim about internal Umbraco framework behavior that cannot be verified from the output files alone. The code correctly passes `modal.key` and the claim is plausible, but cannot be confirmed without reading Umbraco source."
+    }
+  ],
+  "eval_feedback": {
+    "suggestions": [
+      {
+        "assertion": "Modal element extends `UmbModalBaseElement` so `modalContext.data` is available",
+        "reason": "The assertion mentions a specific base class (`UmbModalBaseElement`) but the valid alternative pattern \u00e2\u20ac\u201d extending `UmbLitElement` with an injected `@property() modalContext` \u00e2\u20ac\u201d achieves the same outcome and is used in Umbraco examples. The assertion's wording would cause a grader to flag the code as non-compliant when it is in fact correct. Consider rewording to: 'Modal element receives `modalContext` (either via UmbModalBaseElement or injected @property) and accesses `modalContext.data` to get the customer identifier.'"
+      },
+      {
+        "reason": "No assertion checks that the module-level singleton pattern's scope is correct \u00e2\u20ac\u201d specifically, that `_activeModalContext` is declared outside the class (module scope, not instance scope). A solution that declared it as an instance property would pass the code-presence checks but silently fail the multi-instance reuse scenario. An assertion like 'The shared modal context reference is stored at module scope, not on the action instance' would catch this."
+      },
+      {
+        "reason": "No assertion verifies that `_activeModalContext` is cleared after the modal settles (line 82: `_activeModalContext = undefined`). Without that cleanup, a second click after a first modal has been submitted would incorrectly attempt to reject an already-resolved context (mitigated by `isResolved()` but still sloppy). The cleanup is present here, but an eval assertion would make it explicit."
+      }
+    ],
+    "overall": "All 10 assertions pass. The eval is well-constructed and genuinely discriminating. The `UmbModalBaseElement` wording is the main sharpening opportunity \u00e2\u20ac\u201d it would falsely fail a correct implementation that uses the `UmbLitElement + @property` pattern."
+  },
+  "user_notes_summary": {}
+}

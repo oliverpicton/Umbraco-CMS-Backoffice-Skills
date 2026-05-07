@@ -1,0 +1,18 @@
+{
+  "eval_id": 5,
+  "eval_name": "tree-configure-sidebar-reuse",
+  "persona": "advanced cross-cutting",
+  "prompt": "I have a tree of customers. I want to add a 'Configure' entity action on each tree item that opens a sidebar with the configuration for that customer. Important: if the user clicks a different customer in the tree without closing the sidebar, the sidebar should reload with the new customer's data — not open a second sidebar on top. Show me how to wire the entity action and the sidebar so this works.",
+  "assertions": [
+    { "text": "Modal token configures `type: 'sidebar'`." },
+    { "text": "Solution explicitly handles the 'don't open multiple sidebars' constraint — either via `UmbModalRouteRegistrationController` (so the URL drives a single modal whose params change) OR by tracking the open modal and rerouting/closing-and-reopening it on subsequent invocations. Whichever approach, it must be visible in code, not assumed." },
+    { "text": "An entity action class is provided (e.g. extends `UmbEntityActionBase`) and has an `execute()` method." },
+    { "text": "Entity action manifest is registered with `type: 'entityAction'`, an alias, and a `forEntityTypes` array (or equivalent condition) constraining it to the customer entity type." },
+    { "text": "Modal element extends `UmbModalBaseElement` so `modalContext.data` is available, and the customer id (or unique key) is part of `data` or is read from route params." },
+    { "text": "Modal element renders content scoped to the active customer (id/key reflected in the rendered output, even if the customer fetch is stubbed)." },
+    { "text": "transcript.md (or inline comments) explains WHY the chosen approach prevents stacking — i.e. the developer learns the underlying mechanism, not just receives code." },
+    { "text": "Manifest entries are present for both the modal (`type: 'modal'`) and the entity action (`type: 'entityAction'`)." },
+    { "text": "If route registration is used: `addAdditionalPath` declares a dynamic param for the customer id; if runtime open is used: the previous modal context's submit/reject is called or the modal is reused via shared state before opening anew." },
+    { "text": "Output does NOT implement the naive pattern of just calling `modalManager.open()` again on each invocation without addressing reuse — that would silently fail the constraint and is the trap junior devs fall into." }
+  ]
+}

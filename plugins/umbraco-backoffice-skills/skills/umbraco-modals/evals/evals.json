@@ -1,0 +1,51 @@
+{
+  "skill_name": "umbraco-modals",
+  "notes": "Five persona-based prompts for evaluating the umbraco-modals skill. Personas: junior novice, AngularJS-converter, C#-backend dev. Goal: expose weak spots in SKILL.md so we can revise it. Assertions are added in eval_metadata.json files alongside each run.",
+  "evals": [
+    {
+      "id": 1,
+      "name": "junior-confirm-dialog",
+      "persona": "junior novice",
+      "prompt": "I've got a button on my dashboard that deletes a record. Before it actually deletes I want a little popup that says 'Are you sure?' with Yes/No, and the delete should only happen if they click Yes. How do I do that in the Umbraco backoffice (latest version)? I'm not totally sure if I want a 'popup' or a 'modal' or whatever you call them — whatever's standard.",
+      "expected_output": "A modal token + element + manifest + caller code wired into the existing dashboard pattern. The token's Value type returns whether the user confirmed. The caller awaits the result and only deletes on confirmation. Cancellation must not throw or trigger the delete.",
+      "files": [],
+      "expectations": []
+    },
+    {
+      "id": 2,
+      "name": "angular-edit-settings",
+      "persona": "angularjs converter",
+      "prompt": "In old Umbraco we used $modal.open from angular-ui and it gave you back a promise — you'd .then() on it to get the user's input. I'm porting a dashboard where the user clicks 'Edit Settings' and gets a modal with a few form fields (a name, a description, a toggle for 'enabled'), they hit Save, and the dashboard updates with whatever they entered. What's the equivalent in the new backoffice — is it UmbModal something? Don't worry about persisting it, just the modal piece and how I get the form values back into the dashboard so I can use them.",
+      "expected_output": "Modal token typed with both Data (for prefilling the form with current settings) and Value (the edited fields). Modal element with a form (inputs for name, description, enabled toggle), Save and Cancel buttons. submit() pattern wired correctly. Caller awaits the value, handles cancel without crashing, and surfaces the result.",
+      "files": [],
+      "expectations": []
+    },
+    {
+      "id": 3,
+      "name": "angular-deeplink-sidebar",
+      "persona": "angularjs converter",
+      "prompt": "We've got an internal tool where you can paste a URL into a chat channel and it deep-links someone straight to a sidebar with a particular record open. In old Umbraco we did this with $routeProvider and a sidebar directive. I want to replicate that in the new backoffice — a sidebar modal that's bound to a route segment so /umbraco/section/whatever/details/42 opens the sidebar already showing record 42. The sidebar has a Close button. Show me how to register it and how it picks up the id from the URL.",
+      "expected_output": "Routed modal using UmbModalRouteRegistrationController with addAdditionalPath('value') (or similar dynamic segment), onSetup pulling the id from params, modal element extending UmbModalBaseElement and using its modalContext to get data. Close button works. Explanation of how the URL maps to the route segment.",
+      "files": [],
+      "expectations": []
+    },
+    {
+      "id": 4,
+      "name": "csharp-edit-product-modal",
+      "persona": "csharp backend",
+      "prompt": "I have a Web API endpoint at /umbraco/management/api/v1/products/{id} that returns { id: string, name: string, price: number, sku: string }. I want an Edit Product modal with form fields for name/price/sku, a Save and Cancel button. On Save I'll PUT the values back to my API (I'll handle the PUT myself in the caller). I just need the modal piece — the dialog itself, the token, and how to wire it from a custom property action so I can call it with a productId and get the edited values back. I'm coming from MVC so go easy on the JS-only stuff please.",
+      "expected_output": "Modal token with strongly-typed Data (id+name+price+sku) and Value (edited fields). Modal element with a proper dialog layout (umb-body-layout with headline + actions), labelled inputs, Save (calls submit) and Cancel (calls reject). Property action that opens the modal, passes the current product, and exposes the returned value to the caller. Optional explanation of how to fetch the product before opening, but no API call inside the modal itself.",
+      "files": [],
+      "expectations": []
+    },
+    {
+      "id": 5,
+      "name": "tree-configure-sidebar-reuse",
+      "persona": "advanced cross-cutting",
+      "prompt": "I have a tree of customers. I want to add a 'Configure' entity action on each tree item that opens a sidebar with the configuration for that customer. Important: if the user clicks a different customer in the tree without closing the sidebar, the sidebar should reload with the new customer's data — not open a second sidebar on top. Show me how to wire the entity action and the sidebar so this works.",
+      "expected_output": "Sidebar modal token + element. Entity action wired to open the modal. Either (a) using UmbModalRouteRegistrationController so the active customer id is part of the URL and changing it reroutes the existing modal, or (b) explicitly closing/reopening or updating the modal's data when a new id comes in. Whichever approach is chosen, the answer must explain why and not silently open multiple sidebars.",
+      "files": [],
+      "expectations": []
+    }
+  ]
+}

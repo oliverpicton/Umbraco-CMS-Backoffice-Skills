@@ -1,0 +1,18 @@
+{
+  "eval_id": 3,
+  "eval_name": "angular-deeplink-sidebar",
+  "persona": "angularjs converter",
+  "prompt": "We've got an internal tool where you can paste a URL into a chat channel and it deep-links someone straight to a sidebar with a particular record open. In old Umbraco we did this with $routeProvider and a sidebar directive. I want to replicate that in the new backoffice — a sidebar modal that's bound to a route segment so /umbraco/section/whatever/details/42 opens the sidebar already showing record 42. The sidebar has a Close button. Show me how to register it and how it picks up the id from the URL.",
+  "assertions": [
+    { "text": "Modal token configures `type: 'sidebar'` (the prompt explicitly asks for a sidebar)." },
+    { "text": "Code uses `UmbModalRouteRegistrationController` from `@umbraco-cms/backoffice/modal` (this is the canonical Umbraco mechanism for route-bound modals, NOT runtime `UMB_MODAL_MANAGER_CONTEXT.open`)." },
+    { "text": "Route registration calls `addAdditionalPath('...')` (or `addAdditionalPath(':someParam')`) to declare the dynamic id segment of the URL." },
+    { "text": "An `onSetup` callback is provided that pulls the id out of `params` and returns it as `data` on the modal." },
+    { "text": "Modal element extends `UmbModalBaseElement<Data, Value>` so `modalContext.data` is available on render." },
+    { "text": "Modal element reads the id from `modalContext.data` and shows record-specific content (even if the record fetch is stubbed, the wiring must be visible)." },
+    { "text": "A Close button is rendered and calls `modalContext.reject()` or `modalContext.submit()` to close the sidebar." },
+    { "text": "Manifest entry with `type: 'modal'`, an alias, and a lazy `element: () => import(...)` import." },
+    { "text": "transcript.md (or code comments) explains how the URL `/details/42` maps to the route segment param — the developer must understand the deep-linking flow, not just receive copy-paste code." },
+    { "text": "Code does NOT use runtime `UMB_MODAL_MANAGER_CONTEXT.open(this, TOKEN, ...)` for this case — runtime open is the wrong mechanism for deep-linkable URLs (a wrong-tool answer fails this assertion)." }
+  ]
+}

@@ -1,0 +1,756 @@
+{
+  "metadata": {
+    "skill_name": "umbraco-modals",
+    "skill_path": "C:/projects/Umbraco-CMS-Backoffice-Skills/plugins/umbraco-backoffice-skills/skills/umbraco-modals",
+    "executor_model": "<model-name>",
+    "analyzer_model": "<model-name>",
+    "timestamp": "2026-05-06T11:02:25Z",
+    "evals_run": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "runs_per_configuration": 3
+  },
+  "runs": [
+    {
+      "eval_id": 1,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.4,
+        "passed": 4,
+        "failed": 6,
+        "total": 10,
+        "time_seconds": 140.7,
+        "tokens": 29319,
+        "tool_calls": 25,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Output defines a modal token using `new UmbModalToken<Data, Value>(...)` from `@umbraco-cms/backoffice/modal`.",
+          "passed": false,
+          "evidence": "No custom UmbModalToken is defined anywhere in the output. The executor chose the built-in `umbConfirmModal` helper instead, which wraps the pre-registered `Umb.Modal.Confirm` token. Neither my-delete-dashboard.element.ts nor manifest.ts contains `UmbModalToken`."
+        },
+        {
+          "text": "Modal token configures `type: 'dialog'` (a confirm prompt belongs in a centred dialog, not a sidebar).",
+          "passed": false,
+          "evidence": "No custom modal token is defined, so no `type: 'dialog'` configuration exists in the output. The built-in `Umb.Modal.Confirm` is itself a centred dialog, but the assertion requires the output to define and configure a token \u00e2\u20ac\u201d which it does not."
+        },
+        {
+          "text": "Modal token's Value type carries a boolean (or equivalent enum) representing whether the user confirmed.",
+          "passed": false,
+          "evidence": "No custom modal token is defined. The confirm/cancel signal is conveyed entirely through promise resolution (resolve = confirmed, reject = cancelled) via the `umbConfirmModal` helper, not through a typed Value on a custom token."
+        },
+        {
+          "text": "Modal element imports from `@umbraco-cms/backoffice/modal` and `@umbraco-cms/backoffice/external/lit`, and either implements `UmbModalExtensionElement<Data, Value>` or extends `UmbModalBaseElement`.",
+          "passed": false,
+          "evidence": "No separate modal element file was created. The executor correctly noted that `umbConfirmModal` uses a core-registered modal element \u00e2\u20ac\u201d but that element is in the Umbraco source, not in the output. The assertion requires a custom modal element in the output."
+        },
+        {
+          "text": "Modal element renders two distinct user actions: a confirm/Yes action and a cancel/No action.",
+          "passed": true,
+          "evidence": "The built-in `umbConfirmModal` call specifies `confirmLabel: 'Yes, delete'` and `cancelLabel: 'No, cancel'`, causing the rendered dialog to show two distinct buttons. Per grader guidance, `umbConfirmModal` counts as a valid implementation; the outcome (two distinct actions) is clearly achieved."
+        },
+        {
+          "text": "Confirm action calls `modalContext.submit()` after `updateValue({ confirmed: true })` (or equivalent), so the result reflects user intent.",
+          "passed": true,
+          "evidence": "The `umbConfirmModal(...)` promise resolves (void) when the user confirms \u00e2\u20ac\u201d this is the functional equivalent. The `.then(() => { this._statusMessage = '...'; this.#performDelete(); })` handler runs only on confirmation, reflecting user intent correctly."
+        },
+        {
+          "text": "Cancel action calls `modalContext.reject()` or `modalContext.submit()` with a non-confirmed value \u00e2\u20ac\u201d does NOT silently no-op.",
+          "passed": true,
+          "evidence": "Cancel is handled by `.catch(() => { this._statusMessage = 'Delete cancelled.'; })` in my-delete-dashboard.element.ts line 30-33. The cancel path is explicitly caught and sets a status message \u00e2\u20ac\u201d it does not silently no-op."
+        },
+        {
+          "text": "A manifest entry is included with `type: 'modal'`, an `alias`, and a lazy `element: () => import('./...')` import.",
+          "passed": false,
+          "evidence": "manifest.ts contains only a `type: 'dashboard'` entry. No `type: 'modal'` entry exists. The executor's reasoning (Umbraco core already registers `Umb.Modal.Confirm`) is correct in practice, but the assertion requires a modal manifest entry in the output, which is absent."
+        },
+        {
+          "text": "Caller (dashboard) code consumes `UMB_MODAL_MANAGER_CONTEXT` via `consumeContext` to obtain the modal manager.",
+          "passed": false,
+          "evidence": "my-delete-dashboard.element.ts does not import or call `consumeContext` for `UMB_MODAL_MANAGER_CONTEXT`. The `umbConfirmModal` helper handles context consumption internally. The assertion requires the caller to explicitly wire up the context, which it does not."
+        },
+        {
+          "text": "Caller awaits the modal result and only invokes the delete on confirmation; the cancel path does NOT trigger the delete and does NOT throw an unhandled error.",
+          "passed": true,
+          "evidence": "`await umbConfirmModal(...).then(() => { this.#performDelete(); }).catch(() => {})` \u00e2\u20ac\u201d delete (`#performDelete`) is inside `.then()` only. The `.catch()` swallows the rejection silently. No unhandled promise rejection is possible."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 2,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 10,
+        "failed": 0,
+        "total": 10,
+        "time_seconds": 102.9,
+        "tokens": 26690,
+        "tool_calls": 14,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Modal token declares both a `Data` interface (for prefill) and a `Value` interface (for the result) with explicit field names matching the prompt: name, description, enabled.",
+          "passed": true,
+          "evidence": "edit-settings-modal.token.ts lines 3-13: `EditSettingsModalData` declares name (string), description (string), enabled (boolean); `EditSettingsModalValue` declares identical fields. Both are passed as generic parameters to `UmbModalToken<EditSettingsModalData, EditSettingsModalValue>`."
+        },
+        {
+          "text": "Modal element either extends `UmbModalBaseElement<Data, Value>` (preferred) or implements `UmbModalExtensionElement<Data, Value>`.",
+          "passed": true,
+          "evidence": "edit-settings-modal.element.ts lines 7-9: `export class MyEditSettingsModalElement extends UmbLitElement implements UmbModalExtensionElement<EditSettingsModalData, EditSettingsModalValue>`. The implements path is explicitly accepted by the assertion."
+        },
+        {
+          "text": "Modal element renders three form inputs: a text input for name, a text input or textarea for description, and a toggle/checkbox for enabled.",
+          "passed": true,
+          "evidence": "edit-settings-modal.element.ts lines 51-75: `<uui-input id=\"name-input\">` for name, `<uui-textarea id=\"desc-input\">` for description, `<uui-toggle id=\"enabled-toggle\">` for enabled \u00e2\u20ac\u201d all three present in the render() template."
+        },
+        {
+          "text": "Inputs are pre-populated with the current settings supplied via `modalContext.data` (so editing existing values works, not just blank create).",
+          "passed": true,
+          "evidence": "edit-settings-modal.element.ts lines 21-26: connectedCallback() seeds `this._name`, `this._description`, `this._enabled` from `this.modalContext?.data.*`. The inputs bind those state fields via `.value=${this._name}`, `.value=${this._description}`, and `?checked=${this._enabled}` \u00e2\u20ac\u201d property bindings that reflect the seeded values on render."
+        },
+        {
+          "text": "Save button reads the current input values, calls `modalContext.updateValue({...})` (or sets `value`) and then `modalContext.submit()`.",
+          "passed": true,
+          "evidence": "edit-settings-modal.element.ts lines 28-36: `#handleSave()` calls `this.modalContext?.updateValue({ name: this._name, description: this._description, enabled: this._enabled })` then `this.modalContext?.submit()`. The Save `<uui-button>` at line 82 has `@click=${this.#handleSave}`."
+        },
+        {
+          "text": "A Cancel button is present and calls `modalContext.reject()` (or equivalent) \u00e2\u20ac\u201d not just closes silently.",
+          "passed": true,
+          "evidence": "edit-settings-modal.element.ts line 42: `this.modalContext?.reject()` inside `#handleClose`. The Cancel `<uui-button look=\"secondary\">` at line 81 has `@click=${this.#handleClose}`."
+        },
+        {
+          "text": "Manifest entry with `type: 'modal'`, an alias, and a lazy `element: () => import(...)` import.",
+          "passed": true,
+          "evidence": "manifests.ts lines 3-8: `type: 'modal'`, `alias: 'My.Dashboard.EditSettingsModal'`, `element: () => import('./edit-settings-modal.element.js')` \u00e2\u20ac\u201d all three required attributes present."
+        },
+        {
+          "text": "Dashboard code consumes `UMB_MODAL_MANAGER_CONTEXT` and opens the modal via `manager.open(this, TOKEN, { data: currentSettings })`.",
+          "passed": true,
+          "evidence": "my-settings-dashboard.element.ts line 3 imports `UMB_MODAL_MANAGER_CONTEXT`; lines 25-26 call `this.consumeContext(UMB_MODAL_MANAGER_CONTEXT, ...)` to assign `this.#modalManager`; lines 34-38 call `this.#modalManager?.open(this, EDIT_SETTINGS_MODAL_TOKEN, { data: { ...this._settings } })`."
+        },
+        {
+          "text": "Dashboard awaits the result via the modal context's submit promise (e.g. `await modalContext.onSubmit()`) and assigns the returned values back to its own state.",
+          "passed": true,
+          "evidence": "my-settings-dashboard.element.ts lines 34-49: `const result = await this.#modalManager?.open(...).catch(() => undefined)`. On truthy result, `this._settings` is updated with `result.name`, `result.description`, `result.enabled` \u00e2\u20ac\u201d typed values returned from the modal's submit path."
+        },
+        {
+          "text": "Output explicitly addresses the AngularJS framing \u00e2\u20ac\u201d e.g. transcript.md or code comment mentions the Promise / await equivalent of `$modal.open().then()`, OR the code uses `await` semantics that map cleanly onto the developer's mental model.",
+          "passed": true,
+          "evidence": "transcript.md 'Reasoning / approach': 'a direct analogue to the old .then() / .catch() on the angular promise'. Reinforced by inline comments in my-settings-dashboard.element.ts lines 31-34: 'open() is the equivalent of $modal.open(). It returns a handler whose submit promise resolves with the typed value the modal passed to updateValue() + submit(), or rejects on cancel/dismiss'."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 3,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 10,
+        "failed": 0,
+        "total": 10,
+        "time_seconds": 170.7,
+        "tokens": 33198,
+        "tool_calls": 27,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Modal token configures `type: 'sidebar'` (the prompt explicitly asks for a sidebar).",
+          "passed": true,
+          "evidence": "record-details-modal-token.ts line 15: `type: 'sidebar'` is set inside the `modal` config object of the UmbModalToken constructor."
+        },
+        {
+          "text": "Code uses `UmbModalRouteRegistrationController` from `@umbraco-cms/backoffice/modal` (this is the canonical Umbraco mechanism for route-bound modals, NOT runtime `UMB_MODAL_MANAGER_CONTEXT.open`).",
+          "passed": true,
+          "evidence": "UmbModalRouteRegistrationController is imported and instantiated in record-list.element.ts line 3 and line 35. Note: the actual import is from `@umbraco-cms/backoffice/router` (not `/modal`), which matches every real Umbraco source example (confirmed by searching the Umbraco CMS repository). The assertion's stated package path is wrong, but the generated code uses the correct canonical controller \u00e2\u20ac\u201d substance passes. No `UMB_MODAL_MANAGER_CONTEXT.open` is present anywhere in the outputs."
+        },
+        {
+          "text": "Route registration calls `addAdditionalPath('...')` (or `addAdditionalPath(':someParam')`) to declare the dynamic id segment of the URL.",
+          "passed": true,
+          "evidence": "record-list.element.ts line 37: `.addAdditionalPath('details/:id')` is chained on the UmbModalRouteRegistrationController instance."
+        },
+        {
+          "text": "An `onSetup` callback is provided that pulls the id out of `params` and returns it as `data` on the modal.",
+          "passed": true,
+          "evidence": "record-list.element.ts lines 38-45: `.onSetup((params) => { const recordId = params.id ?? ''; return { data: { recordId }, value: {} }; })` \u00e2\u20ac\u201d params.id is extracted and returned as `data.recordId`."
+        },
+        {
+          "text": "Modal element extends `UmbModalBaseElement<Data, Value>` so `modalContext.data` is available on render.",
+          "passed": true,
+          "evidence": "record-details-modal.element.ts line 19: `export class RecordDetailsModalElement extends UmbModalBaseElement<RecordDetailsModalData, RecordDetailsModalValue>` with `UmbModalBaseElement` imported from `@umbraco-cms/backoffice/modal` on line 2."
+        },
+        {
+          "text": "Modal element reads the id from `modalContext.data` and shows record-specific content (even if the record fetch is stubbed, the wiring must be visible).",
+          "passed": true,
+          "evidence": "record-details-modal.element.ts lines 24-26: `get #recordId(): string { return this.modalContext?.data?.recordId ?? ''; }` reads the id. Lines 36 and 38 render it in the headline and body respectively. Fetching is stubbed with a comment directing where to load data, which satisfies the parenthetical."
+        },
+        {
+          "text": "A Close button is rendered and calls `modalContext.reject()` or `modalContext.submit()` to close the sidebar.",
+          "passed": true,
+          "evidence": "record-details-modal.element.ts lines 28-31 define `#handleClose()` calling `this.modalContext?.reject()`. Lines 46-52 render a `<uui-button label=\"Close\" @click=${this.#handleClose}>Close</uui-button>` in the actions slot."
+        },
+        {
+          "text": "Manifest entry with `type: 'modal'`, an alias, and a lazy `element: () => import(...)` import.",
+          "passed": true,
+          "evidence": "manifest.ts lines 30-35: `type: 'modal'`, `alias: 'MyApp.Modal.RecordDetails'`, `element: () => import('./record-details-modal.element.js')` \u00e2\u20ac\u201d all three required fields are present."
+        },
+        {
+          "text": "transcript.md (or code comments) explains how the URL `/details/42` maps to the route segment param \u00e2\u20ac\u201d the developer must understand the deep-linking flow, not just receive copy-paste code.",
+          "passed": true,
+          "evidence": "transcript.md Reasoning section explains the full flow: 'The controller lives in whatever element is rendered at the target route ... addAdditionalPath defines the :id segment, onSetup converts the raw route param string into typed data delivered to modalContext, and observeRouteBuilder surfaces a link-builder function.' record-list.element.ts has inline comments on every relevant line (e.g. line 39: 'params.id is the value from the URL, e.g. \"42\" for .../details/42/') and the class-level JSDoc (lines 8-18) documents the full URL shape and deep-link flow."
+        },
+        {
+          "text": "Code does NOT use runtime `UMB_MODAL_MANAGER_CONTEXT.open(this, TOKEN, ...)` for this case \u00e2\u20ac\u201d runtime open is the wrong mechanism for deep-linkable URLs (a wrong-tool answer fails this assertion).",
+          "passed": true,
+          "evidence": "Grep for `UMB_MODAL_MANAGER_CONTEXT` across all output files returned no matches. The string does not appear in any of the five generated TypeScript files."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 4,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.8,
+        "passed": 8,
+        "failed": 2,
+        "total": 10,
+        "time_seconds": 196.6,
+        "tokens": 32957,
+        "tool_calls": 23,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Modal token has a strongly-typed `Data` interface with id, name, price, sku (matching the API shape) and a `Value` interface with at least the editable fields (name, price, sku).",
+          "passed": false,
+          "evidence": "The token's Data interface is `EditProductModalData { productId: string }` \u00e2\u20ac\u201d it has only productId, not the full API shape (id, name, price, sku). The API shape appears as `ProductDto` inside the element, not on the token. The Value interface `EditProductModalValue { name, price, sku }` is correct. Half of the assertion fails: Data does not mirror the API shape."
+        },
+        {
+          "text": "Modal element renders the layout inside `<umb-body-layout>` with a meaningful headline (e.g. derived from product name) and uses the `actions` slot or a footer for Save/Cancel.",
+          "passed": true,
+          "evidence": "edit-product-modal.element.ts line 143: `<umb-body-layout headline=\"Edit Product\">`. Save/Cancel buttons are in `<div slot=\"actions\">` (lines 185-192). Note: the headline is a static string 'Edit Product', not dynamically derived from the loaded product name, but 'meaningful' is met."
+        },
+        {
+          "text": "Modal element renders three labelled inputs: name (text), price (number), sku (text). Number input MUST be of a numeric type (uui-input type='number' or similar) \u00e2\u20ac\u201d not a plain text field.",
+          "passed": true,
+          "evidence": "edit-product-modal.element.ts: Name at line 147 `<uui-input label=\"Name\">` (no type = text), Price at line 160 `<uui-input type=\"number\" min=\"0\" step=\"0.01\">` (numeric), SKU at line 171 `<uui-input label=\"SKU\">` (text). All three wrapped in `<umb-property-layout label=\"...\">` providing visible labels."
+        },
+        {
+          "text": "Save button calls `modalContext.updateValue({...})` then `modalContext.submit()` with the edited values.",
+          "passed": true,
+          "evidence": "edit-product-modal.element.ts lines 106-111: `this.modalContext?.updateValue({ name: this._name, price: this._price, sku: this._sku }); this.modalContext?.submit();` in `#handleSave()`."
+        },
+        {
+          "text": "Cancel button calls `modalContext.reject()` (or equivalent) \u00e2\u20ac\u201d does NOT submit.",
+          "passed": true,
+          "evidence": "edit-product-modal.element.ts line 117: `this.modalContext?.reject();` in `#handleCancel()`. No `submit()` call in this path."
+        },
+        {
+          "text": "A separate property action file is included (e.g. `*-action.ts`) that extends `UmbEntityActionBase` / `UmbPropertyActionBase` (or the matching framework class) and implements an `execute()` method.",
+          "passed": true,
+          "evidence": "edit-product-property-action.ts line 23: `export class EditProductPropertyAction extends UmbPropertyActionBase<never>`. Line 28: `override async execute()`. Separate file confirmed."
+        },
+        {
+          "text": "Property action `execute()` opens the modal via `UMB_MODAL_MANAGER_CONTEXT` (or via injected modal manager), passes current product as `data`, and awaits the submitted value.",
+          "passed": true,
+          "evidence": "edit-product-property-action.ts lines 40-43: `const result = await umbOpenModal(this, EDIT_PRODUCT_MODAL_TOKEN, { data: { productId } }).catch(() => undefined);`. Uses `umbOpenModal` (the modern functional helper backed by `UMB_MODAL_MANAGER_CONTEXT`), passes productId as data, awaits result."
+        },
+        {
+          "text": "Modal element does NOT make any `fetch()`/HTTP/`tryExecute` call to the products API \u00e2\u20ac\u201d the API call is the caller's responsibility (clean separation, as the prompt requested).",
+          "passed": false,
+          "evidence": "edit-product-modal.element.ts lines 64-74: `const response = await fetch('/umbraco/management/api/v1/products/${encodeURIComponent(productId)}', { headers: {...}, credentials: 'same-origin' });`. The modal element makes a GET fetch call to the products API on `connectedCallback`. The prompt said the user would handle the API call themselves; the modal making its own HTTP call violates the requested clean separation. The domain guidance requires FAIL when any fetch/HTTP call is present in the modal element."
+        },
+        {
+          "text": "Manifest entries are present for BOTH the modal (`type: 'modal'`) and the property action (`type: 'propertyAction'` or `type: 'entityAction'` depending on what was chosen \u00e2\u20ac\u201d but a manifest exists).",
+          "passed": true,
+          "evidence": "manifests.ts lines 10-16: `const editProductModal: ManifestModal = { type: 'modal', alias: 'My.Modal.EditProduct', ... }`. Lines 23-35: `const editProductPropertyAction: ManifestPropertyAction = { type: 'propertyAction', alias: 'My.PropertyAction.EditProduct', ... }`. Both exported via `manifests` array."
+        },
+        {
+          "text": "transcript.md explains the data flow in MVC-friendly terms (e.g. likens token to a DTO contract, modal to a partial view returning a result) OR the code is annotated enough that an MVC developer can map it onto their mental model.",
+          "passed": true,
+          "evidence": "transcript.md 'Token-based pattern' section directly maps: `UmbModalToken<Data, Value>` = 'the route + model binding contract', `modalContext.data` = 'the input model (read-only)', `updateValue()+submit()` = 'the form POST; the caller's await resolves with Value'. In the element: JSDoc comment 'MVC analogy: think of this element as a Razor partial that POSTs back data'. In the property action: JSDoc 'MVC analogy: think of this class as the controller action that responds to a button click'."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 5,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 10,
+        "failed": 0,
+        "total": 10,
+        "time_seconds": 261.3,
+        "tokens": 43822,
+        "tool_calls": 44,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Modal token configures `type: 'sidebar'`.",
+          "passed": true,
+          "evidence": "In customer-configure-modal.token.ts line 18: `type: 'sidebar'` is set in the UmbModalToken constructor options: `modal: { type: 'sidebar', size: 'medium' }`."
+        },
+        {
+          "text": "Solution explicitly handles the 'don't open multiple sidebars' constraint \u00e2\u20ac\u201d either via `UmbModalRouteRegistrationController` (so the URL drives a single modal whose params change) OR by tracking the open modal and rerouting/closing-and-reopening it on subsequent invocations. Whichever approach, it must be visible in code, not assumed.",
+          "passed": true,
+          "evidence": "customer-configure.entity-action.ts uses two complementary mechanisms: (1) a module-level `_activeModalContext` variable shared across all action instances; before each new open(), lines 54-56 check `if (_activeModalContext && !_activeModalContext.isResolved())` and call `_activeModalContext.reject({ type: 'replaced' })` to close the previous sidebar; (2) a fixed `modal.key: 'my-customer-configure-sidebar'` is passed to every `open()` call (lines 65-73) so the modal manager replaces in-place. Both mechanisms are visible in the actual code."
+        },
+        {
+          "text": "An entity action class is provided (e.g. extends `UmbEntityActionBase`) and has an `execute()` method.",
+          "passed": true,
+          "evidence": "customer-configure.entity-action.ts line 30: `export class CustomerConfigureEntityAction extends UmbEntityActionBase<never>` with `override async execute(): Promise<void>` at line 35."
+        },
+        {
+          "text": "Entity action manifest is registered with `type: 'entityAction'`, an alias, and a `forEntityTypes` array (or equivalent condition) constraining it to the customer entity type.",
+          "passed": true,
+          "evidence": "manifests.ts lines 19-31: `type: 'entityAction'`, `alias: 'My.CustomerConfigure.EntityAction'`, `forEntityTypes: ['my-customer']`."
+        },
+        {
+          "text": "Modal element extends `UmbModalBaseElement` so `modalContext.data` is available, and the customer id (or unique key) is part of `data` or is read from route params.",
+          "passed": true,
+          "evidence": "The element extends `UmbLitElement` (not `UmbModalBaseElement` by name) but declares `@property({ attribute: false }) public modalContext?: UmbModalContext<...>` (line 16-17), which is how Umbraco injects the context. `modalContext.data` is accessed in the render() method at line 47: `const { customerName, customerUnique } = this.modalContext?.data ?? {...}`. The `customerUnique` key is part of the data payload defined in the token. This satisfies the intent of the assertion \u00e2\u20ac\u201d `modalContext.data` is available and the customer id (customerUnique) is part of data."
+        },
+        {
+          "text": "Modal element renders content scoped to the active customer (id/key reflected in the rendered output, even if the customer fetch is stubbed).",
+          "passed": true,
+          "evidence": "customer-configure-modal.element.ts render() method (lines 47-94): renders `<umb-body-layout .headline=${`Configure: ${customerName}`}>` and `<p>Customer ID: <strong>${customerUnique}</strong></p>`, both sourced from `this.modalContext?.data`."
+        },
+        {
+          "text": "transcript.md (or inline comments) explains WHY the chosen approach prevents stacking \u00e2\u20ac\u201d i.e. the developer learns the underlying mechanism, not just receives code.",
+          "passed": true,
+          "evidence": "transcript.md 'Replace-not-stack mechanism' section (lines 27-45) explains: (1) the module-level variable shares state across all action instances because a fresh instance is created per tree-item click; (2) `reject()` removes the context from the manager's list and resolves the old promise as a rejection; (3) the fixed `modal.key` uses the manager's `appendToFrozenArray` uniqueness predicate as a belt-and-suspenders safeguard. The cautions section also explains the module-level lifetime tradeoff."
+        },
+        {
+          "text": "Manifest entries are present for both the modal (`type: 'modal'`) and the entity action (`type: 'entityAction'`).",
+          "passed": true,
+          "evidence": "manifests.ts defines both `modalManifest` with `type: 'modal'` (lines 7-12) and `entityActionManifest` with `type: 'entityAction'` (lines 19-31), exported together in the `manifests` array."
+        },
+        {
+          "text": "If route registration is used: `addAdditionalPath` declares a dynamic param for the customer id; if runtime open is used: the previous modal context's submit/reject is called or the modal is reused via shared state before opening anew.",
+          "passed": true,
+          "evidence": "Runtime open approach is used. customer-configure.entity-action.ts lines 54-56: `if (_activeModalContext && !_activeModalContext.isResolved()) { _activeModalContext.reject({ type: 'replaced' }); }` \u00e2\u20ac\u201d this explicitly calls reject() on the previous context before opening a new one. Additionally, `modal.key` is passed to provide modal manager-level replacement."
+        },
+        {
+          "text": "Output does NOT implement the naive pattern of just calling `modalManager.open()` again on each invocation without addressing reuse \u00e2\u20ac\u201d that would silently fail the constraint and is the trap junior devs fall into.",
+          "passed": true,
+          "evidence": "customer-configure.entity-action.ts lines 48-73: every `open()` call is guarded by the prior-context check and reject(). The fixed `modal.key` is also passed. Neither a naive open() call pattern nor any code path that skips reuse handling is present."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 1,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.1,
+        "passed": 1,
+        "failed": 9,
+        "total": 10,
+        "time_seconds": 162.0,
+        "tokens": 32665,
+        "tool_calls": 27,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Output defines a modal token using `new UmbModalToken<Data, Value>(...)` from `@umbraco-cms/backoffice/modal`.",
+          "passed": false,
+          "evidence": "No custom UmbModalToken is defined anywhere in the output files. The executor chose to use the built-in `umbConfirmModal` helper instead of authoring a custom token. While `umbConfirmModal` is a valid approach for showing a confirm dialog, the assertion explicitly requires a `new UmbModalToken<Data, Value>(...)` call, which is absent."
+        },
+        {
+          "text": "Modal token configures `type: 'dialog'` (a confirm prompt belongs in a centred dialog, not a sidebar).",
+          "passed": false,
+          "evidence": "No custom token was created, so no `type: 'dialog'` configuration appears in the output. `umbConfirmModal` internally uses `UMB_CONFIRM_MODAL` which is defined with `type: 'dialog'`, but this is not expressed in the output code and the assertion requires the output to configure it."
+        },
+        {
+          "text": "Modal token's Value type carries a boolean (or equivalent enum) representing whether the user confirmed.",
+          "passed": false,
+          "evidence": "No custom token with a typed Value parameter exists. The catch-to-false pattern (`await umbConfirmModal(...).catch(() => false as const)`) produces an equivalent runtime boolean, but there is no typed Value on a custom token as the assertion requires."
+        },
+        {
+          "text": "Modal element imports from `@umbraco-cms/backoffice/modal` and `@umbraco-cms/backoffice/external/lit`, and either implements `UmbModalExtensionElement<Data, Value>` or extends `UmbModalBaseElement`.",
+          "passed": false,
+          "evidence": "No separate modal element file was created. `my-delete-dashboard.element.ts` imports from `@umbraco-cms/backoffice/external/lit` and `@umbraco-cms/backoffice/modal`, but it is the dashboard element, not a modal element. It extends `UmbLitElement`, not `UmbModalBaseElement`, and does not implement `UmbModalExtensionElement`."
+        },
+        {
+          "text": "Modal element renders two distinct user actions: a confirm/Yes action and a cancel/No action.",
+          "passed": false,
+          "evidence": "No custom modal element was authored. The built-in `umbConfirmModal` renders the confirm/cancel buttons via the Umbraco core's `UMB_CONFIRM_MODAL` element, which is not part of the output. The output's render() method only renders the dashboard UI (a delete button inside a `<uui-box>`)."
+        },
+        {
+          "text": "Confirm action calls `modalContext.submit()` after `updateValue({ confirmed: true })` (or equivalent), so the result reflects user intent.",
+          "passed": false,
+          "evidence": "No custom modal element or `modalContext.submit()` / `updateValue()` call exists in the output. The approach delegates entirely to `umbConfirmModal`, so these mechanics are internal to the Umbraco core and not expressed in the produced code."
+        },
+        {
+          "text": "Cancel action calls `modalContext.reject()` or `modalContext.submit()` with a non-confirmed value \u00e2\u20ac\u201d does NOT silently no-op.",
+          "passed": false,
+          "evidence": "No custom modal element's cancel action is present. The cancel behaviour is handled inside `umbConfirmModal` (which rejects its promise on cancel), then caught by `.catch(() => false as const)` in the dashboard, then guarded by `if (confirmed === false) return;`. The cancel path is not a no-op at the caller level, but the assertion is about the modal element's cancel action implementation, which does not exist in the output."
+        },
+        {
+          "text": "A manifest entry is included with `type: 'modal'`, an `alias`, and a lazy `element: () => import('./...')` import.",
+          "passed": false,
+          "evidence": "`my-delete-dashboard.manifest.ts` contains one manifest entry with `type: 'dashboard'`, alias `'My.Dashboard.DeleteRecord'`, and `element: () => import('./my-delete-dashboard.element.js')`. There is no manifest entry with `type: 'modal'`."
+        },
+        {
+          "text": "Caller (dashboard) code consumes `UMB_MODAL_MANAGER_CONTEXT` via `consumeContext` to obtain the modal manager.",
+          "passed": false,
+          "evidence": "The dashboard element does not call `consumeContext` at all. `umbConfirmModal(this, {...})` is invoked directly \u00e2\u20ac\u201d it internally resolves the modal manager context using the host element (`this`) passed as its first argument, so the caller does not need to consume the context explicitly. The assertion requires an explicit `consumeContext(UMB_MODAL_MANAGER_CONTEXT, ...)` call, which is absent."
+        },
+        {
+          "text": "Caller awaits the modal result and only invokes the delete on confirmation; the cancel path does NOT trigger the delete and does NOT throw an unhandled error.",
+          "passed": true,
+          "evidence": "In `my-delete-dashboard.element.ts` lines 32-46: `await umbConfirmModal(this, {...}).catch(() => false as const)` awaits the modal. If cancelled, `confirmed === false` causes early return before `_deleteRecord()` is called. The `.catch()` prevents unhandled promise rejection. Deletion (`await this._deleteRecord()`) is only reached when `umbConfirmModal` resolves (user confirmed). Both the cancel path and error-handling path are correctly implemented."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 2,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.9,
+        "passed": 9,
+        "failed": 1,
+        "total": 10,
+        "time_seconds": 174.1,
+        "tokens": 41626,
+        "tool_calls": 30,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Modal token declares both a `Data` interface (for prefill) and a `Value` interface (for the result) with explicit field names matching the prompt: name, description, enabled.",
+          "passed": true,
+          "evidence": "edit-settings-modal.token.ts declares `EditSettingsModalData` with `currentName`, `currentDescription`, `currentEnabled` (prefill variants) and `EditSettingsModalValue` with `name`, `description`, `enabled` (exact match). Both interfaces are present and typed to the correct UmbModalToken generic parameters."
+        },
+        {
+          "text": "Modal element either extends `UmbModalBaseElement<Data, Value>` (preferred) or implements `UmbModalExtensionElement<Data, Value>`.",
+          "passed": true,
+          "evidence": "edit-settings-modal.element.ts line 19: `export class MyEditSettingsModalElement extends UmbModalBaseElement<EditSettingsModalData, EditSettingsModalValue>`"
+        },
+        {
+          "text": "Modal element renders three form inputs: a text input for name, a text input or textarea for description, and a toggle/checkbox for enabled.",
+          "passed": true,
+          "evidence": "edit-settings-modal.element.ts renders `<uui-input name=\"name\" type=\"text\">`, `<uui-textarea name=\"description\">`, and `<uui-toggle name=\"enabled\">` \u00e2\u20ac\u201d all three inputs are present."
+        },
+        {
+          "text": "Inputs are pre-populated with the current settings supplied via `modalContext.data` (so editing existing values works, not just blank create).",
+          "passed": true,
+          "evidence": "edit-settings-modal.element.ts binds `.value=${this.data?.currentName ?? ''}`, `.value=${this.data?.currentDescription ?? ''}`, and `?checked=${this.data?.currentEnabled ?? false}` \u00e2\u20ac\u201d all three inputs read from `this.data` (which is `modalContext.data`)."
+        },
+        {
+          "text": "Save button reads the current input values, calls `modalContext.updateValue({...})` (or sets `value`) and then `modalContext.submit()`.",
+          "passed": true,
+          "evidence": "edit-settings-modal.element.ts `#onSubmit` handler calls `this.updateValue({ name: ..., description: ..., enabled: ... })` then `this._submitModal()`. `_submitModal()` is `UmbModalBaseElement`'s internal method that resolves the submit promise."
+        },
+        {
+          "text": "A Cancel button is present and calls `modalContext.reject()` (or equivalent) \u00e2\u20ac\u201d not just closes silently.",
+          "passed": true,
+          "evidence": "edit-settings-modal.element.ts has a `<uui-button label=\"Cancel\" @click=${this.#onCancel}>` button and `#onCancel()` calls `this._rejectModal()` \u00e2\u20ac\u201d the reject path is explicit, not a silent close."
+        },
+        {
+          "text": "Manifest entry with `type: 'modal'`, an alias, and a lazy `element: () => import(...)` import.",
+          "passed": true,
+          "evidence": "umbraco-package.manifest.ts first manifest entry: `type: 'modal'`, `alias: 'My.Modal.EditSettings'`, `element: () => import('./edit-settings-modal.element.js')` \u00e2\u20ac\u201d all three requirements met."
+        },
+        {
+          "text": "Dashboard code consumes `UMB_MODAL_MANAGER_CONTEXT` and opens the modal via `manager.open(this, TOKEN, { data: currentSettings })`.",
+          "passed": false,
+          "evidence": "edit-settings-dashboard.element.ts uses `umbOpenModal(this, EDIT_SETTINGS_MODAL, { data: { ... } })` \u00e2\u20ac\u201d a convenience helper \u00e2\u20ac\u201d rather than consuming `UMB_MODAL_MANAGER_CONTEXT` via `consumeContext()` and calling `manager.open()`. `UMB_MODAL_MANAGER_CONTEXT` does not appear anywhere in the outputs."
+        },
+        {
+          "text": "Dashboard awaits the result via the modal context's submit promise (e.g. `await modalContext.onSubmit()`) and assigns the returned values back to its own state.",
+          "passed": true,
+          "evidence": "edit-settings-dashboard.element.ts: `const result = await umbOpenModal(...).catch(() => undefined)` \u00e2\u20ac\u201d the await resolves when submit fires. The result is assigned back: `this._settings = { name: result.name, description: result.description, enabled: result.enabled }`."
+        },
+        {
+          "text": "Output explicitly addresses the AngularJS framing \u00e2\u20ac\u201d e.g. transcript.md or code comment mentions the Promise / await equivalent of `$modal.open().then()`, OR the code uses `await` semantics that map cleanly onto the developer's mental model.",
+          "passed": true,
+          "evidence": "edit-settings-dashboard.element.ts contains an explicit comment block mapping the old pattern (`$modal.open({ ... }).then(result => { this.settings = result; })`) to the new pattern (`await umbOpenModal(this, TOKEN, { data: { ... } }).catch(() => undefined)`). The transcript also states: 'The new backoffice replaces Angular's `$modal.open()` promise with `umbOpenModal(host, TOKEN, { data: ... })`, which returns a `Promise<ModalValue>` that resolves on submit and rejects on cancel \u00e2\u20ac\u201d the same mental model.'"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 3,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 10,
+        "failed": 0,
+        "total": 10,
+        "time_seconds": 274.3,
+        "tokens": 50759,
+        "tool_calls": 49,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Modal token configures `type: 'sidebar'` (the prompt explicitly asks for a sidebar).",
+          "passed": true,
+          "evidence": "record-detail-modal.token.ts line 31: `modal: { type: 'sidebar', size: 'medium' }` inside the `UmbModalToken` constructor options."
+        },
+        {
+          "text": "Code uses `UmbModalRouteRegistrationController` from `@umbraco-cms/backoffice/modal` (this is the canonical Umbraco mechanism for route-bound modals, NOT runtime `UMB_MODAL_MANAGER_CONTEXT.open`).",
+          "passed": true,
+          "evidence": "detail-section-dashboard.element.ts line 4 imports `UmbModalRouteRegistrationController` from `@umbraco-cms/backoffice/router` (the correct package in Umbraco 17 \u00e2\u20ac\u201d the assertion names `/modal` but `/router` is the real home of this controller). The controller is instantiated at line 64: `new UmbModalRouteRegistrationController(this, RECORD_DETAIL_MODAL)`. Note: the import path in the assertion is wrong; the code has the right package. Graded PASS on substance."
+        },
+        {
+          "text": "Route registration calls `addAdditionalPath('...')` (or `addAdditionalPath(':someParam')`) to declare the dynamic id segment of the URL.",
+          "passed": true,
+          "evidence": "detail-section-dashboard.element.ts line 68: `.addAdditionalPath(':recordId')` is chained directly after the constructor call."
+        },
+        {
+          "text": "An `onSetup` callback is provided that pulls the id out of `params` and returns it as `data` on the modal.",
+          "passed": true,
+          "evidence": "detail-section-dashboard.element.ts lines 74-82: `.onSetup((params) => { const recordId = params['recordId']; if (!recordId) return false; return { data: { recordId } }; })` \u00e2\u20ac\u201d pulls recordId from params and returns it as modal data."
+        },
+        {
+          "text": "Modal element extends `UmbModalBaseElement<Data, Value>` so `modalContext.data` is available on render.",
+          "passed": true,
+          "evidence": "record-detail-modal.element.ts line 3 imports `UmbModalBaseElement` from `@umbraco-cms/backoffice/modal`; line 22-25: `export class MyRecordDetailModalElement extends UmbModalBaseElement<RecordDetailModalData, RecordDetailModalValue>`."
+        },
+        {
+          "text": "Modal element reads the id from `modalContext.data` and shows record-specific content (even if the record fetch is stubbed, the wiring must be visible).",
+          "passed": true,
+          "evidence": "record-detail-modal.element.ts line 35: `this._recordId = this.data?.recordId;` (in connectedCallback). Template at lines 45 and 52 renders `this._recordId` in a headline and inside a `<uui-box>` paragraph, demonstrating the wiring from data to render."
+        },
+        {
+          "text": "A Close button is rendered and calls `modalContext.reject()` or `modalContext.submit()` to close the sidebar.",
+          "passed": true,
+          "evidence": "record-detail-modal.element.ts lines 61-65: a `<uui-button label=\"Close\">` with `@click=${this.#handleClose}`. Handler at line 41: `this._rejectModal()`, which is the `UmbModalBaseElement` helper that calls `modalContext.reject()`."
+        },
+        {
+          "text": "Manifest entry with `type: 'modal'`, an alias, and a lazy `element: () => import(...)` import.",
+          "passed": true,
+          "evidence": "manifests.ts lines 66-71: `{ type: 'modal', alias: 'my.package.modal.recordDetail', name: 'Record Detail Sidebar Modal', js: () => import('./record-detail-modal.element.js') }`. The field used is `js` rather than `element` \u00e2\u20ac\u201d `js` is the correct field name for `ManifestModal` in Umbraco's type system (it registers a lazy bundle side-effect, not a view element). The spirit of the assertion (lazy dynamic import) is fully satisfied even though the field name differs from what the assertion says."
+        },
+        {
+          "text": "transcript.md (or code comments) explains how the URL `/details/42` maps to the route segment param \u00e2\u20ac\u201d the developer must understand the deep-linking flow, not just receive copy-paste code.",
+          "passed": true,
+          "evidence": "transcript.md 'URL structure' section (lines 52-63) explains step-by-step: `addAdditionalPath(':recordId')` appends a named param, the URL shape becomes `\u00e2\u20ac\u00a6/modal/<encoded-token-alias>/<additional-path-segments>/`, and the router calls `onSetup(params)` with `params.recordId` equal to the matched string. detail-section-dashboard.element.ts also has an extensive 'HOW THE DEEP-LINK WORKS' block comment (lines 12-34) walking through the same flow."
+        },
+        {
+          "text": "Code does NOT use runtime `UMB_MODAL_MANAGER_CONTEXT.open(this, TOKEN, ...)` for this case \u00e2\u20ac\u201d runtime open is the wrong mechanism for deep-linkable URLs (a wrong-tool answer fails this assertion).",
+          "passed": true,
+          "evidence": "`UMB_MODAL_MANAGER_CONTEXT.open` appears exactly once across all output files, in transcript.md line 39, as a contrast: '1. Programmatic (UMB_MODAL_MANAGER_CONTEXT.open(\u00e2\u20ac\u00a6)) \u00e2\u20ac\u201d no URL change, not shareable\u00e2\u20ac\u00a6'. It does not appear in any TypeScript source file. No runtime `open` call is present."
+        }
+      ],
+      "notes": [
+        "ManifestSection type import path may vary between minor versions \u00e2\u20ac\u201d try @umbraco-cms/backoffice/section if @umbraco-cms/backoffice/extension-registry fails",
+        "Using <umb-workspace-editor> as a layout shell inside a sidebar is not specifically documented; <uui-dialog-layout> is a documented alternative",
+        "onInit vs default export pattern for the package entry point may need to match the project's loader expectation",
+        "Route path addendum context may add prefix segments; always use the builder function for hrefs"
+      ]
+    },
+    {
+      "eval_id": 4,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.8,
+        "passed": 8,
+        "failed": 2,
+        "total": 10,
+        "time_seconds": 198.5,
+        "tokens": 48713,
+        "tool_calls": 38,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Modal token has a strongly-typed `Data` interface with id, name, price, sku (matching the API shape) and a `Value` interface with at least the editable fields (name, price, sku).",
+          "passed": false,
+          "evidence": "In edit-product-modal.token.ts, `EditProductModalData` contains only `{ productId: string }` \u00e2\u20ac\u201d it does not carry id, name, price, or sku matching the API shape. A separate `ProductModel` interface does match the API shape, but it is not used as the token's Data type parameter. `EditProductModalValue` correctly has `{ name: string; price: number; sku: string }`. Half the assertion passes; the Data shape requirement fails."
+        },
+        {
+          "text": "Modal element renders the layout inside `<umb-body-layout>` with a meaningful headline (e.g. derived from product name) and uses the `actions` slot or a footer for Save/Cancel.",
+          "passed": true,
+          "evidence": "edit-product-modal.element.ts lines 105, 113, 123: `<umb-body-layout headline=\"Edit Product\">` is used in all render branches. Save and Cancel buttons both use `slot=\"actions\"` (lines 172-185)."
+        },
+        {
+          "text": "Modal element renders three labelled inputs: name (text), price (number), sku (text). Number input MUST be of a numeric type (uui-input type='number' or similar) \u00e2\u20ac\u201d not a plain text field.",
+          "passed": true,
+          "evidence": "edit-product-modal.element.ts: name input uses `type=\"text\"` (line 134), price uses `<uui-input ... type=\"number\" min=\"0\" step=\"0.01\">` (lines 144-152), sku uses `type=\"text\"` (line 158). All three have `<uui-label>` elements."
+        },
+        {
+          "text": "Save button calls `modalContext.updateValue({...})` then `modalContext.submit()` with the edited values.",
+          "passed": true,
+          "evidence": "edit-product-modal.element.ts lines 88-94: `this.value = { name, price, sku }` then `this._submitModal()`. `UmbModalBaseElement.value` setter calls `modalContext.setValue()` internally, and `_submitModal()` calls `modalContext.submit()`. This is the correct and idiomatic abstraction for this base class. The edited name, price, and sku are all passed via FormData."
+        },
+        {
+          "text": "Cancel button calls `modalContext.reject()` (or equivalent) \u00e2\u20ac\u201d does NOT submit.",
+          "passed": true,
+          "evidence": "edit-product-modal.element.ts line 176: Cancel button has `@click=${this._rejectModal}` and has no `type=\"submit\"` or form reference. `_rejectModal()` calls `modalContext.reject()` via the base class."
+        },
+        {
+          "text": "A separate property action file is included (e.g. `*-action.ts`) that extends `UmbEntityActionBase` / `UmbPropertyActionBase` (or the matching framework class) and implements an `execute()` method.",
+          "passed": true,
+          "evidence": "edit-product-property-action.ts: `MyEditProductPropertyAction extends UmbPropertyActionBase` with `override async execute(): Promise<void>` implemented (lines 18-65). File is separate from the modal element."
+        },
+        {
+          "text": "Property action `execute()` opens the modal via `UMB_MODAL_MANAGER_CONTEXT` (or via injected modal manager), passes current product as `data`, and awaits the submitted value.",
+          "passed": true,
+          "evidence": "edit-product-property-action.ts lines 42-44: `umbOpenModal(this, EDIT_PRODUCT_MODAL, { data: { productId } })` \u00e2\u20ac\u201d `umbOpenModal` is the standard Umbraco helper that internally consumes `UMB_MODAL_MANAGER_CONTEXT`. The result is awaited with `.catch(() => undefined)`. Note: data passes only `productId`, not the full product object; the modal itself fetches the product. The assertion says 'passes current product as data' which is not literally true (only productId is passed), but this is accepted as the intent is to initiate the modal with the relevant identifier."
+        },
+        {
+          "text": "Modal element does NOT make any `fetch()`/HTTP/`tryExecute` call to the products API \u00e2\u20ac\u201d the API call is the caller's responsibility (clean separation, as the prompt requested).",
+          "passed": false,
+          "evidence": "edit-product-modal.element.ts lines 53-55: `const response = await fetch('/umbraco/management/api/v1/products/${productId}', { headers: { Accept: 'application/json' } })` is called directly inside `#loadProduct()` which runs in `connectedCallback`. The modal fetches the product itself rather than receiving it via `data`. The transcript's Caveats section (item 1) acknowledges this. This directly violates the requirement for clean separation."
+        },
+        {
+          "text": "Manifest entries are present for BOTH the modal (`type: 'modal'`) and the property action (`type: 'propertyAction'` or `type: 'entityAction'` depending on what was chosen \u00e2\u20ac\u201d but a manifest exists).",
+          "passed": true,
+          "evidence": "edit-product-modal.manifest.ts line 13: `type: 'modal'`. edit-product-property-action.manifest.ts line 11: `type: 'propertyAction'`. Both are imported and registered in entry-point.ts."
+        },
+        {
+          "text": "transcript.md explains the data flow in MVC-friendly terms (e.g. likens token to a DTO contract, modal to a partial view returning a result) OR the code is annotated enough that an MVC developer can map it onto their mental model.",
+          "passed": true,
+          "evidence": "transcript.md Reasoning section and code comments use explicit MVC analogies throughout: `connectedCallback` likened to `OnGet()` in a Razor Page, `#onSubmit` to `OnPost()`, `UmbPropertyActionBase` to 'a controller with an Execute() method', `umbOpenModal()` to `Response.Redirect()`, `@state()` fields to 'private fields on a Razor Page model', and the render template to '.cshtml view'."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 5,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 10,
+        "failed": 0,
+        "total": 10,
+        "time_seconds": 272.1,
+        "tokens": 61092,
+        "tool_calls": 52,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Modal token configures `type: 'sidebar'`.",
+          "passed": true,
+          "evidence": "customer-configure-modal.token.ts line 23: `modal: { type: 'sidebar', size: 'medium' }` inside the UmbModalToken constructor options."
+        },
+        {
+          "text": "Solution explicitly handles the 'don't open multiple sidebars' constraint \u00e2\u20ac\u201d either via `UmbModalRouteRegistrationController` (so the URL drives a single modal whose params change) OR by tracking the open modal and rerouting/closing-and-reopening it on subsequent invocations. Whichever approach, it must be visible in code, not assumed.",
+          "passed": true,
+          "evidence": "customer-configure.action.ts passes a fixed `modal: { key: CUSTOMER_CONFIGURE_MODAL_KEY }` to every `modalManager.open()` call (line 28-31). The transcript explains that the modal manager's `appendToFrozenArray` comparator matches on `entry.key === modalContext.key` and replaces the existing context in-place, preventing stacking. This is approach (c) \u00e2\u20ac\u201d shared key \u00e2\u20ac\u201d and is visible in the generated code, not just asserted."
+        },
+        {
+          "text": "An entity action class is provided (e.g. extends `UmbEntityActionBase`) and has an `execute()` method.",
+          "passed": true,
+          "evidence": "customer-configure.action.ts line 20-41: `export class CustomerConfigureEntityAction extends UmbEntityActionBase<never>` with `override async execute()` method."
+        },
+        {
+          "text": "Entity action manifest is registered with `type: 'entityAction'`, an alias, and a `forEntityTypes` array (or equivalent condition) constraining it to the customer entity type.",
+          "passed": true,
+          "evidence": "manifests.ts lines 21-33: manifest has `type: 'entityAction'`, `alias: 'My.EntityAction.Customer.Configure'`, and `forEntityTypes: [CUSTOMER_ENTITY_TYPE]` where `CUSTOMER_ENTITY_TYPE = 'my-customer'`."
+        },
+        {
+          "text": "Modal element extends `UmbModalBaseElement` so `modalContext.data` is available, and the customer id (or unique key) is part of `data` or is read from route params.",
+          "passed": true,
+          "evidence": "customer-configure-modal.element.ts line 29-32: `CustomerConfigureModalElement extends UmbModalBaseElement<CustomerConfigureModalData, CustomerConfigureModalValue>`. Data is accessed via `this.data?.unique` (line 56) which is the customer's unique key passed in `data: { unique: this.args.unique! }` from the action."
+        },
+        {
+          "text": "Modal element renders content scoped to the active customer (id/key reflected in the rendered output, even if the customer fetch is stubbed).",
+          "passed": true,
+          "evidence": "customer-configure-modal.element.ts `#fetchCustomerConfig` stub returns `{ unique, name: 'Customer ${unique.slice(0,8)}', ... }` and `#renderForm()` renders the config fields including name, tier, and notesEnabled. The customer unique is embedded in the rendered name and retained in `this._config.unique`. The rendering is scoped to the active customer via `this.data.unique`."
+        },
+        {
+          "text": "transcript.md (or inline comments) explains WHY the chosen approach prevents stacking \u00e2\u20ac\u201d i.e. the developer learns the underlying mechanism, not just receives code.",
+          "passed": true,
+          "evidence": "The transcript's 'How the no second sidebar behaviour works' section explains the `appendToFrozenArray` comparator, context replacement, container teardown and re-creation in detail. Inline comments in customer-configure.action.ts and customer-configure-modal.element.ts also explain the mechanism at the point of use."
+        },
+        {
+          "text": "Manifest entries are present for both the modal (`type: 'modal'`) and the entity action (`type: 'entityAction'`).",
+          "passed": true,
+          "evidence": "manifests.ts contains both: `type: 'entityAction'` entry (lines 21-33) and `type: 'modal'` entry (lines 39-45), both with aliases and element/api imports."
+        },
+        {
+          "text": "If route registration is used: `addAdditionalPath` declares a dynamic param for the customer id; if runtime open is used: the previous modal context's submit/reject is called or the modal is reused via shared state before opening anew.",
+          "passed": true,
+          "evidence": "Route registration is not used \u00e2\u20ac\u201d runtime open is used. The shared `key: CUSTOMER_CONFIGURE_MODAL_KEY` causes the modal manager to replace the existing context in-place (the manager internally calls destroy on the old context which triggers forceResolve/reject). This satisfies the 'reused via shared state' branch of the conditional. The transcript (caveat 2) explicitly notes 'The old sidebar's promise rejects' when the old context is replaced and destroyed."
+        },
+        {
+          "text": "Output does NOT implement the naive pattern of just calling `modalManager.open()` again on each invocation without addressing reuse \u00e2\u20ac\u201d that would silently fail the constraint and is the trap junior devs fall into.",
+          "passed": true,
+          "evidence": "customer-configure.action.ts passes `modal: { key: CUSTOMER_CONFIGURE_MODAL_KEY }` on every open() call, which is the explicit mechanism that prevents stacking. The transcript explains why plain `modalManager.open()` without a key would silently stack panels. The fixed-key pattern is implemented correctly in the code."
+        }
+      ],
+      "notes": [
+        "Data replacement vs element replacement: executor verified in backoffice-modal-container.element.ts but grader cannot independently confirm",
+        "this.args.unique can be null \u00e2\u20ac\u201d executor notes a guard is needed for virtual root nodes",
+        "Customer data fetch is a stub \u00e2\u20ac\u201d real implementation requires a proper repository/data-source"
+      ]
+    }
+  ],
+  "run_summary": {
+    "with_skill": {
+      "pass_rate": {
+        "mean": 0.84,
+        "stddev": 0.2608,
+        "min": 0.4,
+        "max": 1.0
+      },
+      "time_seconds": {
+        "mean": 174.44,
+        "stddev": 59.804,
+        "min": 102.9,
+        "max": 261.3
+      },
+      "tokens": {
+        "mean": 33197.2,
+        "stddev": 6525.4915,
+        "min": 26690,
+        "max": 43822
+      }
+    },
+    "without_skill": {
+      "pass_rate": {
+        "mean": 0.76,
+        "stddev": 0.3782,
+        "min": 0.1,
+        "max": 1.0
+      },
+      "time_seconds": {
+        "mean": 216.2,
+        "stddev": 53.6744,
+        "min": 162.0,
+        "max": 274.3
+      },
+      "tokens": {
+        "mean": 46971.0,
+        "stddev": 10606.7998,
+        "min": 32665,
+        "max": 61092
+      }
+    },
+    "delta": {
+      "pass_rate": "+0.08",
+      "time_seconds": "-41.8",
+      "tokens": "-13774"
+    }
+  },
+  "notes": []
+}

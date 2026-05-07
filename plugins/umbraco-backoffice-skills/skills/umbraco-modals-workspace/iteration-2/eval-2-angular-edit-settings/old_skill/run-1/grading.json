@@ -1,0 +1,110 @@
+{
+  "expectations": [
+    {
+      "text": "Modal token declares both a Data interface (for prefill) and a Value interface (for the result) covering name, description, enabled with sensible types.",
+      "passed": true,
+      "evidence": "edit-settings-modal.token.ts defines EditSettingsModalData { name: string; description: string; enabled: boolean } and EditSettingsModalValue { name: string; description: string; enabled: boolean }, both used as generics on UmbModalToken<EditSettingsModalData, EditSettingsModalValue>."
+    },
+    {
+      "text": "Modal element either extends UmbModalBaseElement<Data, Value> (preferred) or implements UmbModalExtensionElement<Data, Value>.",
+      "passed": true,
+      "evidence": "edit-settings-modal.element.ts line 17: 'export class MyEditSettingsModalElement extends UmbModalBaseElement<EditSettingsModalData, EditSettingsModalValue>'."
+    },
+    {
+      "text": "Modal element renders three form inputs: a text input for name, a text input or textarea for description, and a toggle/checkbox for enabled.",
+      "passed": true,
+      "evidence": "edit-settings-modal.element.ts render() contains: <uui-input> for name, <uui-textarea> for description, and <uui-toggle> for enabled."
+    },
+    {
+      "text": "Inputs are pre-populated from the data passed in by the caller (modalContext.data or this.data) \u00e2\u20ac\u201d editing existing values works, not just blank create.",
+      "passed": true,
+      "evidence": "edit-settings-modal.element.ts firstUpdated() seeds _name, _description, _enabled from this.data: 'this._name = this.data?.name ?? \\'\\'; this._description = this.data?.description ?? \\'\\'; this._enabled = this.data?.enabled ?? false;'. Inputs bind to these reactive properties."
+    },
+    {
+      "text": "Save path calls updateValue (or sets value) followed by submit/_submitModal with the new values.",
+      "passed": true,
+      "evidence": "edit-settings-modal.element.ts #onSave(): calls this.updateValue({ name, description, enabled }) then this._submitModal()."
+    },
+    {
+      "text": "Cancel path calls reject/_rejectModal \u00e2\u20ac\u201d does not silently close.",
+      "passed": true,
+      "evidence": "edit-settings-modal.element.ts #onCancel(): 'this._rejectModal();'. Cancel button is wired to @click=${this.#onCancel}."
+    },
+    {
+      "text": "Manifest entry is present with type: 'modal', a matching alias, and a lazy element import.",
+      "passed": true,
+      "evidence": "manifest.ts modalManifest has type: 'modal', alias: 'My.Dashboard.EditSettingsModal' (matching the UmbModalToken first arg), and element: () => import('./edit-settings-modal.element.js')."
+    },
+    {
+      "text": "Caller code opens the modal idiomatically \u00e2\u20ac\u201d using umbOpenModal(host, TOKEN, { data }) OR consuming UMB_MODAL_MANAGER_CONTEXT and calling .open(...). Either is acceptable.",
+      "passed": true,
+      "evidence": "edit-settings-dashboard.element.ts imports umbOpenModal from '@umbraco-cms/backoffice/modal' and calls 'await umbOpenModal(this, EDIT_SETTINGS_MODAL_TOKEN, { data: { name, description, enabled } })'."
+    },
+    {
+      "text": "Caller awaits the modal result via promise/await semantics (not callbacks) and assigns the returned value back to its own state.",
+      "passed": true,
+      "evidence": "edit-settings-dashboard.element.ts #openEditSettings() is async, uses 'const result = await umbOpenModal(...).catch(() => undefined)', then 'if (result) { this._name = result.name; this._description = result.description; this._enabled = result.enabled; }'."
+    },
+    {
+      "text": "Transcript.md or inline comments map the AngularJS $modal.open().then(...) mental model onto the Umbraco await/Promise pattern, so the developer recognises the correspondence.",
+      "passed": true,
+      "evidence": "transcript.md contains an explicit side-by-side mapping section titled 'The Angular-to-Umbraco 17 mapping' showing the old $modal.open().result.then() and the new await umbOpenModal pattern. edit-settings-dashboard.element.ts also has inline JSDoc comments: 'Angular (old): $modal.open({ ... }).result.then(function(result) { ... }); Umbraco 17 (new): const result = await umbOpenModal(...)'."
+    }
+  ],
+  "summary": {
+    "passed": 10,
+    "failed": 0,
+    "total": 10,
+    "pass_rate": 1.0
+  },
+  "execution_metrics": {
+    "tool_calls": {},
+    "total_tool_calls": 29,
+    "total_steps": null,
+    "errors_encountered": 0,
+    "output_chars": 38006,
+    "transcript_chars": 3247
+  },
+  "timing": {
+    "executor_duration_seconds": 188.3,
+    "grader_duration_seconds": null,
+    "total_duration_seconds": 188.3
+  },
+  "claims": [
+    {
+      "claim": "umbOpenModal internally resolves UMB_MODAL_MANAGER_CONTEXT, calls modalManagerContext.open, and returns modalContext.onSubmit()",
+      "type": "factual",
+      "verified": false,
+      "evidence": "This is stated in the transcript's 'Key concepts' section but cannot be verified from the output files alone \u00e2\u20ac\u201d it is a claim about the internals of the @umbraco-cms/backoffice/modal package."
+    },
+    {
+      "claim": "The .catch(() => undefined) pattern handles cancel/dismiss equivalently to Angular's .result.catch()",
+      "type": "quality",
+      "verified": true,
+      "evidence": "The dashboard uses .catch(() => undefined) and guards with 'if (result)', which correctly handles the rejection thrown by _rejectModal(). The analogy to Angular's rejection handling is sound."
+    },
+    {
+      "claim": "No persistence layer is included as requested",
+      "type": "process",
+      "verified": true,
+      "evidence": "None of the four output files contain any API calls, storage writes, or service injections beyond modal infrastructure. Values are held only in @state() reactive properties."
+    }
+  ],
+  "user_notes_summary": {
+    "uncertainties": [],
+    "needs_review": [],
+    "workarounds": []
+  },
+  "eval_feedback": {
+    "suggestions": [
+      {
+        "assertion": "Inputs are pre-populated from the data passed in by the caller (modalContext.data or this.data) \u00e2\u20ac\u201d editing existing values works, not just blank create.",
+        "reason": "The assertion passes because firstUpdated() seeds from this.data, but it does not verify that the template bindings actually use those seeded values. A broken binding (e.g. .value=${this._someOtherProp}) would still satisfy 'seeded in firstUpdated'. Consider asserting that the input .value bindings reference the same reactive properties seeded from this.data."
+      },
+      {
+        "reason": "No assertion checks that the modal token alias ('My.Dashboard.EditSettingsModal') in the manifest exactly matches the first constructor argument to UmbModalToken. A mismatch is the most common runtime failure in this pattern and would cause the modal to silently fail to render. Worth adding as an explicit assertion."
+      }
+    ],
+    "overall": "Strong, well-structured output \u00e2\u20ac\u201d all 10 assertions pass with genuine evidence. The two suggestions above target the most plausible failure modes not currently covered."
+  }
+}

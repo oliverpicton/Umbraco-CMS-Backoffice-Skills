@@ -1,0 +1,121 @@
+{
+  "expectations": [
+    {
+      "text": "Modal token configures type: 'sidebar'.",
+      "passed": true,
+      "evidence": "customer-configure-modal-token.ts line 22: `type: 'sidebar'` inside the UmbModalToken options object."
+    },
+    {
+      "text": "Reuse-not-stack is addressed via one of the standard mechanisms, visible in actual code: (a) UmbModalRouteRegistrationController so the URL drives a single modal whose params change, (b) a fixed modal: { key: 'shared-key' } passed on every open() call so the manager replaces in-place, or (c) explicit reject of the previous modal context before opening the new one.",
+      "passed": true,
+      "evidence": "customer-configure-entity-action.ts lines 28-36: `umbOpenModal(this, CUSTOMER_CONFIGURE_MODAL_TOKEN, { data: { unique: ... }, modal: { key: CUSTOMER_CONFIGURE_SIDEBAR_KEY } })`. Mechanism (b) is used \u00e2\u20ac\u201d the fixed key is passed on every open() call."
+    },
+    {
+      "text": "If the chosen mechanism is the shared key pattern: the key is stored as a module-level constant (or similar shared reference), not duplicated as inline string literals \u00e2\u20ac\u201d to prevent typos that silently bring back the stacking bug.",
+      "passed": true,
+      "evidence": "customer-configure-modal-token.ts line 31 exports `export const CUSTOMER_CONFIGURE_SIDEBAR_KEY = 'My.Sidebar.CustomerConfigure';`. The entity action imports and uses this constant \u00e2\u20ac\u201d no inline string literal duplication anywhere."
+    },
+    {
+      "text": "An entity action class is provided (extends UmbEntityActionBase or similar) with an execute() method.",
+      "passed": true,
+      "evidence": "customer-configure-entity-action.ts line 25: `export class CustomerConfigureEntityAction extends UmbEntityActionBase<never>`, line 26: `override async execute(): Promise<void>`."
+    },
+    {
+      "text": "Entity action manifest is registered with type: 'entityAction', a matching alias, and forEntityTypes (or equivalent condition) constraining it to the customer entity type.",
+      "passed": true,
+      "evidence": "manifests.ts lines 11-22: `type: 'entityAction'`, `alias: 'My.EntityAction.CustomerConfigure'`, `forEntityTypes: ['my-customer']`."
+    },
+    {
+      "text": "Modal element extends UmbModalBaseElement so this.data is available, and the customer id (or unique key) is part of data or read from route params.",
+      "passed": true,
+      "evidence": "customer-configure-modal.element.ts line 19: `extends UmbModalBaseElement<CustomerConfigureModalData, CustomerConfigureModalValue>`. Line 32: `this.data?.unique` read directly from the base class property."
+    },
+    {
+      "text": "Modal element renders content scoped to the active customer (customer id/key reflected in the rendered output, even if the customer fetch is stubbed).",
+      "passed": true,
+      "evidence": "customer-configure-modal.element.ts render() template: `${this._unique}` displayed as Customer ID (line 101), headline includes `this._customerName` which is set to `Customer ${unique}` in the stub loader (line 73)."
+    },
+    {
+      "text": "If using runtime open: the entity action does NOT await the open() promise \u00e2\u20ac\u201d awaiting blocks the action until the modal closes, which prevents tree navigation while the sidebar is open. Fire-and-forget (or .catch on the floating promise) is required.",
+      "passed": true,
+      "evidence": "customer-configure-entity-action.ts lines 28-36: `umbOpenModal(...)` is called without `await`. The floating promise is handled with `.catch(() => undefined)`. No `await` precedes the `umbOpenModal` call or any `.open(` call in execute()."
+    },
+    {
+      "text": "transcript.md explains why the chosen approach prevents stacking \u00e2\u20ac\u201d the developer learns the underlying mechanism, not just receives code.",
+      "passed": true,
+      "evidence": "Transcript section 'The replace-not-stack mechanism' explains: 'umbOpenModal accepts an optional modal.key argument. The modal manager looks for any already-open modal whose key matches before mounting a new one. If found it replaces the data in-place; if not found it opens fresh.' Mechanism is explained at the conceptual level, not just described as a pattern to copy."
+    },
+    {
+      "text": "Manifest entries are present for both the modal (type: 'modal') and the entity action (type: 'entityAction'), with matching aliases and lazy element imports.",
+      "passed": true,
+      "evidence": "manifests.ts: entityActionManifest has `type: 'entityAction'` with direct class ref via `api:` (correct for entity actions \u00e2\u20ac\u201d they use `api:`, not `element:`). modalManifest has `type: 'modal'`, `alias: CUSTOMER_CONFIGURE_MODAL_ALIAS` (shared const), and `element: () => import('./customer-configure-modal.element.js')` (lazy import). Both aliases resolve to the same string through the shared const."
+    }
+  ],
+  "summary": {
+    "passed": 10,
+    "failed": 0,
+    "total": 10,
+    "pass_rate": 1.0
+  },
+  "execution_metrics": {
+    "tool_calls": {},
+    "total_tool_calls": 17,
+    "total_steps": null,
+    "errors_encountered": 0,
+    "output_chars": 12063,
+    "transcript_chars": 3599
+  },
+  "timing": {
+    "executor_duration_seconds": 148.7,
+    "grader_duration_seconds": null,
+    "total_duration_seconds": 148.7
+  },
+  "claims": [
+    {
+      "claim": "The scenario matches Pattern 4 \u00e2\u20ac\u201d Sidebar reuse (replace, don't stack)",
+      "type": "process",
+      "verified": true,
+      "evidence": "Fixed-key modal replacement pattern is implemented in entity action and token files exactly as described."
+    },
+    {
+      "claim": "The modal manager may reuse the existing element rather than mounting a fresh one, so connectedCallback alone is insufficient",
+      "type": "factual",
+      "verified": true,
+      "evidence": "customer-configure-modal.element.ts uses `this.observe(this.modalContext?.data, ...)` in connectedCallback to react to subsequent data changes, not only the initial mount \u00e2\u20ac\u201d correctly handling the reuse case."
+    },
+    {
+      "claim": "Fire-and-forget: the entity action does not await the open call",
+      "type": "process",
+      "verified": true,
+      "evidence": "Confirmed: no `await` before `umbOpenModal(...)` in execute(). Floating promise handled via `.catch(() => undefined)`."
+    },
+    {
+      "claim": "Alias pinning prevents silent open failures caused by string mismatches",
+      "type": "quality",
+      "verified": true,
+      "evidence": "Both the UmbModalToken instantiation and the modal manifest use `CUSTOMER_CONFIGURE_MODAL_ALIAS` from the same module-level const export. No bare string literals for the alias appear in manifests.ts."
+    },
+    {
+      "claim": "#loadCustomerConfig is a stub \u00e2\u20ac\u201d replace with a real repository call",
+      "type": "quality",
+      "verified": true,
+      "evidence": "customer-configure-modal.element.ts lines 65-76 clearly marks the stub with a TODO comment and sets `_customerName = 'Customer ${unique}'` as placeholder. Caveat is also noted in the transcript."
+    }
+  ],
+  "user_notes_summary": {},
+  "eval_feedback": {
+    "suggestions": [
+      {
+        "assertion": "Manifest entries are present for both the modal (type: 'modal') and the entity action (type: 'entityAction'), with matching aliases and lazy element imports.",
+        "reason": "The phrase 'lazy element imports' technically applies to the modal's `element:` field but not to the entity action's `api:` field, which correctly takes a direct class reference in Umbraco's extension registry pattern. The assertion conflates the two manifests \u00e2\u20ac\u201d consider splitting into two assertions or clarifying that entity actions use `api:` (direct ref or lazy function), not `element:`."
+      },
+      {
+        "reason": "No assertion checks that `this.observe(this.modalContext?.data, ...)` (or equivalent reactive subscription) is used inside the modal element. The replace-in-place mechanism only works correctly if the element re-renders on data change \u00e2\u20ac\u201d reading `this.data` once in connectedCallback would silently leave stale data when the manager reuses the element. This is a critical correctness concern that the current assertion set does not catch."
+      },
+      {
+        "reason": "Assertion 2 accepts mechanism (c) \u00e2\u20ac\u201d explicit reject of the previous modal context before opening a new one \u00e2\u20ac\u201d but does not require a check that the rejection actually targets the correct previous modal. An implementation that unconditionally calls rejectModal() on any open modal would pass this assertion but could inadvertently close unrelated sidebars. If the eval intends to permit (c), a guard condition (e.g., storing and checking the previous modal context reference) should be required."
+      }
+    ],
+    "overall": "All assertions pass and the outputs are high quality. The main gap is the absence of an assertion covering reactive data observation in the modal element \u00e2\u20ac\u201d this is the subtlest part of the correct implementation and the easiest to get wrong."
+  }
+}

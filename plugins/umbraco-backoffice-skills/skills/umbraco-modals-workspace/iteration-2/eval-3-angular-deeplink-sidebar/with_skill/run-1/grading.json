@@ -1,0 +1,112 @@
+{
+  "expectations": [
+    {
+      "text": "Modal token configures type: 'sidebar'.",
+      "passed": true,
+      "evidence": "record-details-modal-token.ts line 22: `type: 'sidebar'` inside the modal configuration object of the UmbModalToken constructor."
+    },
+    {
+      "text": "Code uses UmbModalRouteRegistrationController imported from '@umbraco-cms/backoffice/router' (NOT '/modal'). This is the canonical mechanism for route-bound modals.",
+      "passed": true,
+      "evidence": "records-section.element.ts line 3: `import { UmbModalRouteRegistrationController } from '@umbraco-cms/backoffice/router';` \u00e2\u20ac\u201d exact import string verified directly in the file, not just reported by the transcript."
+    },
+    {
+      "text": "Route registration calls addAdditionalPath with a dynamic id segment (e.g. addAdditionalPath(':id') or similar).",
+      "passed": true,
+      "evidence": "records-section.element.ts line 41: `.addAdditionalPath(':id')` chained on the new UmbModalRouteRegistrationController instance."
+    },
+    {
+      "text": "An onSetup callback is provided that pulls the id out of params and returns it as data on the modal.",
+      "passed": true,
+      "evidence": "records-section.element.ts lines 46-57: `.onSetup((params) => { const id = params['id'] as string; if (!id) { return false; } return { data: { id } }; })` \u00e2\u20ac\u201d id is extracted from params and returned as the data object."
+    },
+    {
+      "text": "Modal element extends UmbModalBaseElement<Data, Value> so this.data and modalContext are available on render.",
+      "passed": true,
+      "evidence": "record-details-modal.element.ts lines 18-21: `export class MyRecordDetailsModalElement extends UmbModalBaseElement<RecordDetailsModalData, RecordDetailsModalValue>` \u00e2\u20ac\u201d both type parameters are provided."
+    },
+    {
+      "text": "Modal element reads the id from this.data and shows record-scoped content (even if the fetch is stubbed, the wiring must be visible).",
+      "passed": true,
+      "evidence": "record-details-modal.element.ts line 23: `const id = this.data?.id ?? '\u00e2\u20ac\u201d';` and the id is used in the HTML headline (`Record ${id}`) and body text, making the record-scoped wiring explicit."
+    },
+    {
+      "text": "A Close button is rendered and calls _rejectModal() (or modalContext.reject()) \u00e2\u20ac\u201d closing this way also strips the modal segment from the URL.",
+      "passed": true,
+      "evidence": "record-details-modal.element.ts line 42: `<uui-button look=\"secondary\" @click=${() => this._rejectModal()}>Close</uui-button>`. The JSDoc comment on lines 38-41 explicitly states that rejecting strips the modal URL segment."
+    },
+    {
+      "text": "Manifest entry with type: 'modal', a matching alias, and a lazy element import (via the element field \u00e2\u20ac\u201d ManifestModal extends ManifestElement).",
+      "passed": true,
+      "evidence": "manifests.ts lines 35-40: `{ type: 'modal', alias: RECORD_DETAILS_MODAL_ALIAS, name: 'Record Details Modal', element: () => import('./record-details-modal.element.js') }` \u00e2\u20ac\u201d all three required fields present with a lazy dynamic import."
+    },
+    {
+      "text": "transcript.md (or code comments) explains how the URL maps to the route segment and how the controller turns params into modal data, so the developer learns the deep-linking flow.",
+      "passed": true,
+      "evidence": "The transcript Reasoning section (points 1-5) explains the full flow. records-section.element.ts contains extensive JSDoc comments describing the URL pattern, segment naming, the AngularJS equivalence, and the role of onSetup and observeRouteBuilder."
+    },
+    {
+      "text": "Code does NOT call umbOpenModal or UMB_MODAL_MANAGER_CONTEXT.open for this routed modal \u00e2\u20ac\u201d the router opens it. Mixing both is the classic mistake here, so this is a hard FAIL if found.",
+      "passed": true,
+      "evidence": "Grep across all .ts output files finds zero occurrences of `umbOpenModal` or `UMB_MODAL_MANAGER_CONTEXT`. The transcript mentions `umbOpenModal` once only to explain it is deliberately not used ('umbOpenModal is deliberately not used; mixing both mechanisms causes ghost modals'). No forbidden pattern appears in any generated code file."
+    }
+  ],
+  "summary": {
+    "passed": 10,
+    "failed": 0,
+    "total": 10,
+    "pass_rate": 1.0
+  },
+  "execution_metrics": {
+    "total_tokens": 30642,
+    "tool_uses": 18,
+    "output_chars": 30642,
+    "total_tool_calls": 0
+  },
+  "timing": {
+    "executor_duration_seconds": 142.1,
+    "total_duration_seconds": 142.1
+  },
+  "claims": [
+    {
+      "claim": "The implementation maps directly to Pattern 3 (routed sidebar) in the skill's decision tree.",
+      "type": "process",
+      "verified": true,
+      "evidence": "All five generated files follow the routed-sidebar pattern: UmbModalRouteRegistrationController with addAdditionalPath, onSetup returning modal data, UmbModalBaseElement in the sidebar element, and a manifest of type 'modal'. The transcript's Reasoning section names Pattern 3 explicitly."
+    },
+    {
+      "claim": "The modal alias is pinned to a shared constant used by both the token and the manifest, preventing silent alias-mismatch failures.",
+      "type": "quality",
+      "verified": true,
+      "evidence": "RECORD_DETAILS_MODAL_ALIAS is declared in record-details-modal-token.ts and imported into manifests.ts. Both the UmbModalToken constructor and the manifest alias field reference it. No hardcoded string duplication is present."
+    },
+    {
+      "claim": "The _routeBuilder fallback to '#' prevents broken hrefs on first render.",
+      "type": "quality",
+      "verified": true,
+      "evidence": "records-section.element.ts line 93: `const href = this._routeBuilder?.({ id: record.id }) ?? '#';`"
+    },
+    {
+      "claim": "onSetup returns false for an empty id to abort modal opening.",
+      "type": "factual",
+      "verified": true,
+      "evidence": "records-section.element.ts lines 49-51: `if (!id) { return false; }`"
+    }
+  ],
+  "user_notes_summary": {},
+  "eval_feedback": {
+    "suggestions": [
+      {
+        "assertion": "transcript.md (or code comments) explains how the URL maps to the route segment and how the controller turns params into modal data, so the developer learns the deep-linking flow.",
+        "reason": "This assertion passes whenever the transcript is non-trivial, which is nearly always. A model could satisfy it with a paragraph of generic explanation that doesn't actually match the generated code. Consider tightening it to require that the explanation references the specific URL shape produced (e.g. mentions the alias-derived segment name or the full example URL) and that the explanation is consistent with what the code actually does."
+      },
+      {
+        "reason": "No assertion checks that observeRouteBuilder is used to produce shareable per-row href links. This is a meaningful part of the deep-link story \u00e2\u20ac\u201d without it a developer can't generate the URLs to paste into chat. The implementation produces it correctly, but nothing in the evals would catch if it were omitted."
+      },
+      {
+        "reason": "No assertion verifies that the modal manifest alias matches the token alias (either via a shared constant or literal equality). An alias mismatch is described in the transcript as 'the most common silent failure', but no assertion validates that the outputs avoid it. The current implementation uses a shared constant correctly, but a naive implementation that hardcodes two different strings would pass all ten assertions."
+      }
+    ],
+    "overall": "All ten assertions are well-targeted and the hard-fail negative assertion (no umbOpenModal / UMB_MODAL_MANAGER_CONTEXT) is the strongest check in the set. The main gap is that alias consistency between token and manifest is unguarded, and the observeRouteBuilder / href-generation pattern is unasserted despite being a key part of the deep-link feature."
+  }
+}

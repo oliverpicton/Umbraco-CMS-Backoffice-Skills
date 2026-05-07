@@ -1,0 +1,18 @@
+{
+  "eval_id": 4,
+  "eval_name": "csharp-edit-product-modal",
+  "persona": "csharp backend",
+  "prompt": "I have a Web API endpoint at /umbraco/management/api/v1/products/{id} that returns { id: string, name: string, price: number, sku: string }. I want an Edit Product modal with form fields for name/price/sku, a Save and Cancel button. On Save I'll PUT the values back to my API (I'll handle the PUT myself in the caller). I just need the modal piece — the dialog itself, the token, and how to wire it from a custom property action so I can call it with a productId and get the edited values back. I'm coming from MVC so go easy on the JS-only stuff please.",
+  "assertions": [
+    { "text": "Modal token has a strongly-typed `Data` interface with id, name, price, sku (matching the API shape) and a `Value` interface with at least the editable fields (name, price, sku)." },
+    { "text": "Modal element renders the layout inside `<umb-body-layout>` with a meaningful headline (e.g. derived from product name) and uses the `actions` slot or a footer for Save/Cancel." },
+    { "text": "Modal element renders three labelled inputs: name (text), price (number), sku (text). Number input MUST be of a numeric type (uui-input type='number' or similar) — not a plain text field." },
+    { "text": "Save button calls `modalContext.updateValue({...})` then `modalContext.submit()` with the edited values." },
+    { "text": "Cancel button calls `modalContext.reject()` (or equivalent) — does NOT submit." },
+    { "text": "A separate property action file is included (e.g. `*-action.ts`) that extends `UmbEntityActionBase` / `UmbPropertyActionBase` (or the matching framework class) and implements an `execute()` method." },
+    { "text": "Property action `execute()` opens the modal via `UMB_MODAL_MANAGER_CONTEXT` (or via injected modal manager), passes current product as `data`, and awaits the submitted value." },
+    { "text": "Modal element does NOT make any `fetch()`/HTTP/`tryExecute` call to the products API — the API call is the caller's responsibility (clean separation, as the prompt requested)." },
+    { "text": "Manifest entries are present for BOTH the modal (`type: 'modal'`) and the property action (`type: 'propertyAction'` or `type: 'entityAction'` depending on what was chosen — but a manifest exists)." },
+    { "text": "transcript.md explains the data flow in MVC-friendly terms (e.g. likens token to a DTO contract, modal to a partial view returning a result) OR the code is annotated enough that an MVC developer can map it onto their mental model." }
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "expectations": [
+    {
+      "text": "Modal token declares Data and Value interfaces. Data covers what the caller hands in (at minimum the product fields the modal will display); Value covers the editable fields (name, price, sku).",
+      "passed": true,
+      "evidence": "edit-product-modal.token.ts declares `EditProductModalData { productId: string }` and `EditProductModalValue { name: string; price: number; sku: string }`. Data carries the productId the modal needs to load the product; Value carries all three editable fields."
+    },
+    {
+      "text": "Modal element renders inside <umb-body-layout> with a meaningful headline (e.g. derived from product name) and uses the actions slot or a footer for Save/Cancel.",
+      "passed": true,
+      "evidence": "edit-product-modal.element.ts line 103: `<umb-body-layout headline=\"Edit Product\">`. Save and Cancel buttons are inside `<div slot=\"actions\">` (lines 114-129), which is the correct actions slot pattern."
+    },
+    {
+      "text": "Three labelled inputs are rendered: name (text), price (numeric \u00e2\u20ac\u201d type='number' on uui-input or equivalent), sku (text). Price MUST be a numeric input, not a plain text field.",
+      "passed": true,
+      "evidence": "edit-product-modal.element.ts: Name field at line 142 (`<uui-input id=\"field-name\" type=\"text\"`) with `<label for=\"field-name\">Name</label>`; Price field at line 153 (`<uui-input id=\"field-price\" type=\"number\"`) with `<label for=\"field-price\">Price</label>` \u00e2\u20ac\u201d type is explicitly \"number\"; SKU field at line 168 (`<uui-input id=\"field-sku\" type=\"text\"`) with `<label for=\"field-sku\">SKU</label>`. All three are labelled and price uses type=\"number\"."
+    },
+    {
+      "text": "Save path calls updateValue/_submitModal with the edited values; Cancel path calls _rejectModal.",
+      "passed": true,
+      "evidence": "edit-product-modal.element.ts lines 82-88: `#handleSave` calls `this.modalContext?.updateValue({ name, price, sku })` then `this.modalContext?.submit()`. Lines 91-95: `#handleCancel` calls `this.modalContext?.reject()`."
+    },
+    {
+      "text": "A separate property action file is included (extends UmbPropertyActionBase or UmbEntityActionBase as appropriate) with an execute() method.",
+      "passed": true,
+      "evidence": "edit-product.property-action.ts: `class EditProductPropertyAction extends UmbPropertyActionBase` with `override async execute(): Promise<void>` at line 45. File is separate from the modal element."
+    },
+    {
+      "text": "Property action opens the modal via umbOpenModal (preferred) or UMB_MODAL_MANAGER_CONTEXT, passes the relevant data, and awaits the submitted value.",
+      "passed": true,
+      "evidence": "edit-product.property-action.ts lines 60-62: `const result = await umbOpenModal(this, EDIT_PRODUCT_MODAL_TOKEN, { data: { productId } }).catch(() => undefined)`. Uses the preferred `umbOpenModal` API, passes `{ productId }` as data, and awaits the returned value."
+    },
+    {
+      "text": "The PUT to /umbraco/management/api/v1/products/{id} is performed in the property action (or similar caller), NOT inside the modal element. The user explicitly said 'I'll handle the PUT myself in the caller'.",
+      "passed": true,
+      "evidence": "Searching edit-product-modal.element.ts: only one fetch() call exists, in `#loadProduct()` (line 60), which is a GET with no method specified (defaults to GET). There is no PUT anywhere in the modal file. The PUT is in edit-product.property-action.ts lines 84-88 inside `#putProductToApi()`, correctly placed in the caller."
+    },
+    {
+      "text": "Manifest entries are present for both the modal (type: 'modal') and the property/entity action. Both manifests have correct types, aliases, and lazy element imports.",
+      "passed": true,
+      "evidence": "manifests.ts: Modal manifest has `type: 'modal'`, `alias: 'My.Modal.EditProduct'` (matching the token constructor argument), and `js: () => import('./edit-product-modal.element.js')`. Property action manifest has `type: 'propertyAction'`, `alias: 'My.PropertyAction.EditProduct'`, and `api: () => import('./edit-product.property-action.js')`. Both use lazy imports."
+    },
+    {
+      "text": "transcript.md explains the data flow in MVC-friendly terms (e.g. token as DTO contract, modal as a partial-view returning a result, await as the post-back) OR the code is annotated enough that an MVC developer can map it onto their mental model.",
+      "passed": true,
+      "evidence": "transcript.md uses multiple MVC analogies: 'UmbModalToken is the Umbraco equivalent of a strongly-typed route', 'equivalent to ViewModel bindings in Razor'. Code files have inline MVC comments: modal element JSDoc says 'code-behind for this dialog'; property action JSDoc says 'MVC analogy: think of this as the controller action (e.g. ProductController.Edit) that receives the request, shows the view (modal), waits for the form to be submitted, then hands the result back'. Both the transcript and the code meet this criterion independently."
+    }
+  ],
+  "summary": {
+    "passed": 9,
+    "failed": 0,
+    "total": 9,
+    "pass_rate": 1.0
+  },
+  "execution_metrics": {
+    "tool_calls": null,
+    "total_tool_calls": 38,
+    "total_steps": null,
+    "errors_encountered": 0,
+    "output_chars": 40466,
+    "transcript_chars": 3006
+  },
+  "timing": {
+    "executor_duration_seconds": 252.3,
+    "grader_duration_seconds": null,
+    "total_duration_seconds": 252.3
+  },
+  "claims": [
+    {
+      "claim": "Five TypeScript files implement the Edit Product modal",
+      "type": "factual",
+      "verified": true,
+      "evidence": "Outputs directory contains exactly five .ts files: edit-product-modal.token.ts, edit-product-modal.element.ts, manifests.ts, edit-product.property-action.ts, umbraco-package.ts \u00e2\u20ac\u201d plus transcript.md."
+    },
+    {
+      "claim": "The PUT is done inside the action class, not the modal \u00e2\u20ac\u201d the modal stays a pure form component with no side effects",
+      "type": "quality",
+      "verified": true,
+      "evidence": "Confirmed by direct inspection: edit-product-modal.element.ts contains only a GET fetch in #loadProduct(). All PUT logic is in edit-product.property-action.ts #putProductToApi(). The claim is accurate."
+    },
+    {
+      "claim": "Save calls `modalContext.updateValue()` then `submit()`",
+      "type": "process",
+      "verified": true,
+      "evidence": "edit-product-modal.element.ts lines 82-88 confirm both calls in sequence inside #handleSave()."
+    },
+    {
+      "claim": "The modal uses connectedCallback as the earliest safe async hook to fetch the product",
+      "type": "process",
+      "verified": true,
+      "evidence": "edit-product-modal.element.ts line 41: `override async connectedCallback()` calls `await this.#loadProduct()`. The comment 'Called once the element is added to the DOM \u00e2\u20ac\u201d safe to start async work here' documents the reasoning."
+    },
+    {
+      "claim": "The property action class is exported as both its own name and as `api`",
+      "type": "factual",
+      "verified": true,
+      "evidence": "edit-product.property-action.ts line 97: `export { EditProductPropertyAction as api }` alongside the named class export on line 17."
+    }
+  ],
+  "user_notes_summary": {
+    "uncertainties": [],
+    "needs_review": [],
+    "workarounds": []
+  },
+  "eval_feedback": {
+    "suggestions": [
+      {
+        "assertion": "Modal element renders inside <umb-body-layout> with a meaningful headline (e.g. derived from product name) and uses the actions slot or a footer for Save/Cancel.",
+        "reason": "The headline is the static string 'Edit Product' rather than something derived from the loaded product name (e.g. 'Edit: Widget Pro'). The assertion accepts this because it says 'e.g.' \u00e2\u20ac\u201d but a static headline gives no meaningful user context when multiple products exist. Consider tightening the assertion to require the headline to incorporate the loaded product name once the fetch completes, making it harder to satisfy with a trivially static value."
+      },
+      {
+        "reason": "No assertion checks that the GET fetch in the modal element actually uses the productId from modalContext.data rather than a hardcoded or empty URL. A modal that always fetched the same product or an empty string would satisfy all current assertions. Adding a check that the fetch URL interpolates the productId would catch this class of bug."
+      },
+      {
+        "reason": "No assertion verifies that the token alias string in edit-product-modal.token.ts matches the alias in manifests.ts. A mismatch ('My.Modal.EditProduct' vs e.g. 'My.Modal.EditProducts') would cause a runtime failure that none of the current assertions would catch."
+      }
+    ],
+    "overall": "All assertions are substantive and discriminating for a code-generation task. The main gaps are: the headline leniency (static vs. dynamic), the absence of a fetch-URL correctness check, and no alias-consistency check between token and manifest."
+  }
+}
